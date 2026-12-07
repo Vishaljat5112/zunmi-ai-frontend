@@ -258,3 +258,62 @@ input:checked + .toggle-slider:before {
   color: #64748B;
   margin: 0 0 16px;
 }
+
+@media (max-width: 640px) {
+  .settings-topbar-inner {
+    padding: 0 14px;
+  }
+
+  .settings-main-container {
+    padding: 24px 14px 0;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .settings-header-banner {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .settings-page-title {
+    font-size: 21px;
+  }
+
+  .settings-box {
+    padding: 18px 14px;
+    border-radius: 14px;
+  }
+
+  .settings-option-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .settings-select {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 374px) {
+  .settings-topbar-inner {
+    padding: 0 10px;
+  }
+
+  .settings-topbar-actions {
+    gap: 8px;
+  }
+
+  .settings-back-btn,
+  .settings-signin-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .settings-main-container {
+    padding: 18px 10px 0;
+  }
+}

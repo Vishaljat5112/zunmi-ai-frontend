@@ -478,7 +478,7 @@ export const CustomAgentsPage: React.FC = () => {
               </p>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '80px 1fr', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(64px, 80px) minmax(0, 1fr)', gap: '12px' }}>
               <div className="builder-field-group">
                 <label className="builder-field-label">Icon / Emoji</label>
                 <input

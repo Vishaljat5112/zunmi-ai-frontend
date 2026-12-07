@@ -154,7 +154,7 @@ export const SettingsPage: React.FC = () => {
             />
           </div>
 
-          <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '16px' }}>
             <div className="form-group">
               <label className="form-label" htmlFor="new-pass">
                 New Password

@@ -710,7 +710,7 @@ export const LibraryPage: React.FC = () => {
                 <label className="form-label">Title</label>
                 <input type="text" className="input-field" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} required />
               </div>
-              <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
                 <div className="form-group">
                   <label className="form-label">Category</label>
                   <select className="input-field" value={newType} onChange={(e) => setNewType(e.target.value as 'TEXT' | 'RESEARCH' | 'MARKETING')}>

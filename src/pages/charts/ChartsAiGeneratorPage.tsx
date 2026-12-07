@@ -294,14 +294,7 @@ export const ChartsAiGeneratorPage: React.FC = () => {
         </div>
       )}
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(340px, 440px) 1fr',
-          gap: '24px',
-          alignItems: 'start'
-        }}
-      >
+      <div className="charts-ai-gen-grid">
         {/* Left Input & Prompt Controls Panel */}
         <div
           style={{

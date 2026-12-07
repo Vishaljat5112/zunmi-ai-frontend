@@ -6,6 +6,7 @@
 .app-shell {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   width: 100%;
   max-width: 100%;
   overflow: hidden;
@@ -357,8 +358,8 @@
   flex-shrink: 0;
 }
 
-/* Mobile Sidebar Drawer */
-@media (max-width: 768px) {
+/* Tablet & Mobile Sidebar Drawer (<= 1023px) */
+@media (max-width: 1023px) {
   .app-main {
     min-width: 0;
     width: 100%;
@@ -376,7 +377,9 @@
     top: 0;
     left: 0;
     bottom: 0;
-    width: 280px;
+    height: 100vh;
+    height: 100dvh;
+    width: min(280px, 85vw);
     transform: translateX(-100%);
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
   }
@@ -390,6 +393,7 @@
     inset: 0;
     background-color: rgba(17, 22, 37, 0.5);
     backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     z-index: 99;
   }
 

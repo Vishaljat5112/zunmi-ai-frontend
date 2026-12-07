@@ -8,6 +8,7 @@
   width: 100%;
   max-width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   box-sizing: border-box;
   background-color: var(--color-bg);
@@ -24,6 +25,8 @@
 .admin-sidebar {
   width: 260px;
   height: 100vh;
+  height: 100dvh;
+  flex-shrink: 0;
   background: var(--color-sidebar-bg, #1E1648);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
@@ -197,7 +200,12 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .admin-topbar {
@@ -213,6 +221,9 @@
   gap: var(--space-4);
   z-index: 20;
   box-shadow: 0 2px 8px rgba(30, 20, 60, 0.03);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .admin-breadcrumb {
@@ -234,7 +245,18 @@
 .admin-content {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   position: relative;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-content > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .admin-backdrop {
@@ -245,13 +267,15 @@
   z-index: 35;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .admin-sidebar {
     position: fixed;
     left: 0;
     top: 0;
     bottom: 0;
     height: 100vh;
+    height: 100dvh;
+    width: min(260px, 85vw);
     z-index: 100;
     transform: translateX(-100%);
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);

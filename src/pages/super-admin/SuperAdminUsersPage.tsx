@@ -297,7 +297,7 @@ export const SuperAdminUsersPage: React.FC = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
                 <div style={{ padding: '12px', background: '#FAFBFD', borderRadius: '8px', border: '1px solid #E8ECF5' }}>
                   <div style={{ fontSize: '11px', color: '#5F6B85' }}>Current Role</div>
                   <div style={{ fontSize: '14px', fontWeight: '700', color: '#111625', marginTop: '2px' }}>{selectedUser.role}</div>

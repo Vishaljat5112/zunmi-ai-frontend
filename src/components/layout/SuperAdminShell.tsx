@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { NotificationBell } from '../common/NotificationBell';
+import { useMobileDrawer } from '../../hooks/useMobileDrawer';
 import './SuperAdminShell.css';
 
 export const SuperAdminShell: React.FC = () => {
@@ -24,6 +25,8 @@ export const SuperAdminShell: React.FC = () => {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+  useMobileDrawer(mobileMenuOpen, closeMobileMenu, location.pathname, location.search);
 
   const handleLogout = () => {
     logout();

@@ -222,7 +222,7 @@ export const AnimationCharacterStudio: React.FC = () => {
         </div>
 
         {/* Expression & Motion Controls */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '10px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>Expression</label>
             <select

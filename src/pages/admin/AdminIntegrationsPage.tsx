@@ -143,7 +143,7 @@ export const AdminIntegrationsPage: React.FC = () => {
                   <div style={{ fontSize: '11px', fontWeight: '700', color: '#6E56CF', textTransform: 'uppercase', marginBottom: '8px' }}>
                     Authorized Platform CRM Telemetry (Aggregated)
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px', fontSize: '12px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '8px', fontSize: '12px' }}>
                     <div>
                       <span style={{ color: '#5F6B85' }}>Contacts &amp; Leads:</span> <strong style={{ color: '#111625' }}>{crmStats.totalContacts}</strong>
                     </div>

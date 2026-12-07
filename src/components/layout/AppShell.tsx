@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import {
   Home,
@@ -52,6 +52,7 @@ import { useApp } from '../../context/AppContext';
 import { NotificationBell } from '../common/NotificationBell';
 import { EcosystemAppsLauncher } from './EcosystemAppsLauncher';
 import { apiClient } from '../../services/apiClient';
+import { useMobileDrawer } from '../../hooks/useMobileDrawer';
 import './AppShell.css';
 import './SuperAdminShell.css';
 
@@ -74,6 +75,8 @@ export const AppShell: React.FC = () => {
   const location = useLocation();
   const [officeSectionOpen, setOfficeSectionOpen] = useState<boolean>(() => location.pathname.startsWith('/user/office'));
   const navigate = useNavigate();
+  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+  useMobileDrawer(mobileMenuOpen, closeMobileMenu, location.pathname, location.search);
 
   useEffect(() => {
     apiClient.getChartsStatus()

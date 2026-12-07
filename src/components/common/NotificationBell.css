@@ -441,8 +441,13 @@
 /* Mobile responsive adjustments */
 @media (max-width: 480px) {
   .notification-dropdown-panel {
-    right: -40px;
-    width: calc(100vw - 24px);
-    max-width: 340px;
+    position: fixed;
+    top: 58px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: calc(100vw - 24px);
+    margin: 0 auto;
+    max-height: calc(100dvh - 76px);
   }
 }

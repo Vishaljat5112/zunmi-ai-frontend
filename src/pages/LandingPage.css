@@ -5554,40 +5554,47 @@
   }
 
   .google-header-content {
-    padding: 0 16px;
+    padding: 0 12px;
     height: 54px;
-    gap: 10px;
+    gap: 6px;
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    min-width: 0;
   }
 
   .google-nav-left {
-    gap: 8px;
+    gap: 6px;
     display: flex;
     align-items: center;
+    min-width: 0;
+    flex-shrink: 1;
   }
 
   .google-brand-mini-logo {
     height: 24px;
     width: auto;
     display: block;
+    flex-shrink: 0;
   }
 
   .google-nav-link {
-    font-size: 13px;
-    padding: 4px 6px;
+    font-size: 12.5px;
+    padding: 4px 5px;
     font-weight: 600;
     color: #475569;
+    white-space: nowrap;
   }
 
   .google-nav-right {
-    gap: 8px;
+    gap: 6px;
     display: flex;
     align-items: center;
+    min-width: 0;
+    flex-shrink: 0;
   }
 
   .google-nav-icon-btn {
@@ -5771,7 +5778,7 @@
   /* Luxurious 2-Column Grid on Mobile for Perfect Symmetry & Readability */
   .google-pills-row {
     display: grid !important;
-    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 9px !important;
     width: 100% !important;
     max-width: 400px !important;
@@ -5781,6 +5788,7 @@
 
   .google-capability-pill {
     width: 100% !important;
+    min-width: 0 !important;
     box-sizing: border-box !important;
     display: flex !important;
     align-items: center !important;
@@ -5791,6 +5799,8 @@
     font-weight: 700 !important;
     color: #1E293B !important;
     white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
     border-radius: 12px !important;
     background: rgba(255, 255, 255, 0.95) !important;
     border: 1px solid rgba(226, 232, 240, 0.95) !important;
@@ -5854,38 +5864,46 @@
 /* Standard Mobile Devices (<= 480px, e.g. iPhone 13/14/15/16, Galaxy S, Pixel) */
 @media (max-width: 480px) {
   .google-header-content {
-    padding: 0 12px;
+    padding: 0 10px;
     height: 52px;
-    gap: 6px;
+    gap: 4px;
   }
 
   .google-brand-mini-logo {
-    height: 22px;
-  }
-
-  .google-nav-link {
-    font-size: 12.5px;
-    padding: 3px 5px;
-  }
-
-  .google-nav-icon-btn {
-    width: 30px;
-    height: 30px;
-  }
-
-  .google-nav-icon-img {
-    width: 20px;
     height: 20px;
   }
 
+  .google-nav-left {
+    gap: 4px;
+  }
+
+  .google-nav-link {
+    font-size: 11.5px;
+    padding: 3px 4px;
+  }
+
+  .google-nav-right {
+    gap: 4px;
+  }
+
+  .google-nav-icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .google-nav-icon-img {
+    width: 18px;
+    height: 18px;
+  }
+
   .google-nav-icon-btn svg {
-    width: 20px !important;
-    height: 20px !important;
+    width: 18px !important;
+    height: 18px !important;
   }
 
   .google-doc-signin-btn {
-    padding: 5px 11px;
-    font-size: 11.5px;
+    padding: 5px 9px;
+    font-size: 10.5px;
   }
 
   .google-home-stage {
@@ -5992,9 +6010,17 @@
 /* Extra Small Phones (<= 360px, e.g. iPhone SE 1st gen, Galaxy Fold outer screen) */
 @media (max-width: 360px) {
   .google-header-content {
-    padding: 0 8px;
+    padding: 6px 8px;
     gap: 4px;
-    height: 48px;
+    height: auto;
+    min-height: 48px;
+    flex-wrap: wrap;
+  }
+
+  .google-home-stage {
+    padding: 16px 10px 14px;
+    width: 100%;
+    max-width: 100%;
   }
 
   .google-brand-mini-logo {

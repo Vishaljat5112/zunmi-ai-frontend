@@ -424,20 +424,14 @@ textarea.input-field {
 }
 
 /* Media Queries & Responsive Helpers */
-@media (max-width: 768px) {
-  :root {
-    --sidebar-width: 100%;
-  }
+html, body, #root {
+  overflow-x: hidden;
+  max-width: 100%;
+}
 
+@media (max-width: 1023px) {
   .hide-on-mobile {
     display: none !important;
-  }
-
-  /* Prevent any accidental horizontal scroll on mobile */
-  html, body, #root {
-    overflow-x: hidden;
-    width: 100%;
-    max-width: 100%;
   }
 
   /* Make tables horizontally scrollable without breaking layouts */
@@ -445,11 +439,12 @@ textarea.input-field {
   table {
     display: block;
     width: 100%;
+    max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Modals full fluid sizing on mobile */
+  /* Modals full fluid sizing on tablet & mobile */
   .modal-container,
   .hire-modal-container,
   .paywall-modal-container {
@@ -458,9 +453,12 @@ textarea.input-field {
     margin: 16px auto !important;
     padding: 18px 16px !important;
     max-height: 92vh !important;
+    max-height: 92dvh !important;
     overflow-y: auto !important;
   }
+}
 
+@media (max-width: 768px) {
   /* Toast notification on mobile */
   .toast-container {
     left: 16px;
@@ -477,7 +475,7 @@ textarea.input-field {
   }
 }
 
-@media (min-width: 769px) {
+@media (min-width: 1024px) {
   .hide-on-desktop {
     display: none !important;
   }

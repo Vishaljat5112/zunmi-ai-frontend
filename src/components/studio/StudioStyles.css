@@ -409,12 +409,19 @@
   gap: 16px;
   flex-wrap: wrap;
   flex-shrink: 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .canvas-tool-group {
   display: flex;
   align-items: center;
   gap: 4px;
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .canvas-divider {
@@ -606,6 +613,10 @@
   background: #F7F8FC;
   border-bottom: 1px solid #E8ECF5;
   overflow-x: auto;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .canvas-ribbon-tab {
@@ -1569,6 +1580,7 @@ body.wp-resizing-table * {
 
   .canvas-tool-group {
     flex-shrink: 0;
+    flex-wrap: nowrap;
   }
 
   .canvas-wrapper {
@@ -1646,14 +1658,23 @@ body.wp-resizing-table * {
    ========================================================================== */
 .animation-studio-layout {
   display: grid;
-  grid-template-columns: 390px 1fr;
+  grid-template-columns: minmax(0, 390px) minmax(0, 1fr);
   gap: 24px;
   margin-top: 20px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.animation-studio-layout > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 @media (max-width: 1024px) {
   .animation-studio-layout {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1753,8 +1774,10 @@ body.wp-resizing-table * {
 
 .character-archetype-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 88px), 1fr));
   gap: 8px;
+  width: 100%;
+  min-width: 0;
 }
 
 .archetype-btn {

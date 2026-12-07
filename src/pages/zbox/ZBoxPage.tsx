@@ -1457,7 +1457,7 @@ export const ZBoxPage: React.FC = () => {
           </div>
 
           {/* Small Business Segmented Offers (From Johnny's spec lines 6-7, 12-21) */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px' }}>
             <div className="glass-panel" style={{ padding: '20px', borderLeft: '4px solid #10B981' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                 <span className="badge badge-success">Free Tier</span>

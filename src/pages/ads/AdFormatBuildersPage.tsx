@@ -309,7 +309,7 @@ export const AdFormatBuildersPage: React.FC = () => {
           )}
 
           {activeChannel === 'GOOGLE' && googFormat === 'SHOPPING' && (
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '10px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Price ($)</label>
                 <input
@@ -331,7 +331,7 @@ export const AdFormatBuildersPage: React.FC = () => {
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '10px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '4px' }}>Call To Action</label>
               <select
@@ -430,7 +430,7 @@ export const AdFormatBuildersPage: React.FC = () => {
               /* PREVIEW 3: AMAZON SPONSORED BRANDS BANNER */
               <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 'var(--radius-md)', padding: '16px' }}>
                 <span style={{ fontSize: '10px', color: '#888888', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Sponsored by Zunme Enterprise</span>
-                <div style={{ display: 'grid', gridTemplateColumns: '200px 1fr', gap: '16px', alignItems: 'center', marginTop: '8px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '16px', alignItems: 'center', marginTop: '8px' }}>
                   <div>
                     <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#0F1111', lineHeight: 1.3 }}>{adTitle}</h3>
                     <div style={{ marginTop: '8px', display: 'inline-block', background: '#FFD814', color: '#0F1111', padding: '6px 14px', borderRadius: '16px', fontSize: '12px', fontWeight: 700 }}>

@@ -8,6 +8,7 @@
   width: 100%;
   max-width: 100%;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   box-sizing: border-box;
   background-color: var(--color-bg);
@@ -24,6 +25,8 @@
 .superadmin-sidebar {
   width: 270px;
   height: 100vh;
+  height: 100dvh;
+  flex-shrink: 0;
   box-sizing: border-box;
   background: var(--color-sidebar-bg, #1E1648);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
@@ -261,7 +264,12 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .superadmin-topbar {
@@ -277,6 +285,9 @@
   gap: var(--space-4);
   z-index: 20;
   box-shadow: 0 2px 8px rgba(30, 20, 60, 0.03);
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .superadmin-breadcrumb {
@@ -298,7 +309,18 @@
 .superadmin-content {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   position: relative;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.superadmin-content > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 /* Mobile Drawer Overlay */
@@ -308,23 +330,6 @@
   background: rgba(17, 22, 37, 0.5);
   backdrop-filter: blur(8px);
   z-index: 35;
-}
-
-@media (max-width: 900px) {
-  .superadmin-sidebar {
-    position: fixed;
-    left: 0;
-    top: 0;
-    transform: translateX(-100%);
-  }
-
-  .superadmin-sidebar.open {
-    transform: translateX(0);
-  }
-
-  .superadmin-topbar {
-    padding: 0 var(--space-4);
-  }
 }
 
 /* Topbar Profile Menu & Dropdown */
@@ -493,13 +498,15 @@
 /* ==========================================================================
    SuperAdmin Responsive Media Queries (Mobile & Tablet)
    ========================================================================== */
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .superadmin-sidebar {
     position: fixed;
     left: 0;
     top: 0;
     bottom: 0;
     height: 100vh;
+    height: 100dvh;
+    width: min(270px, 85vw);
     z-index: 100;
     transform: translateX(-100%);
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);

@@ -1374,7 +1374,7 @@ export const CreatorStudioPage: React.FC = () => {
                 <div className="tier-progress-fill" style={{ width: '48.2%' }} />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px', marginTop: '12px', fontSize: '12px', color: '#64748B' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '10px', marginTop: '12px', fontSize: '12px', color: '#64748B' }}>
                 <div>
                   <span style={{ display: 'block', color: '#8C97B0', fontSize: '11px' }}>Published Blueprints:</span>
                   <strong style={{ color: '#111625' }}>6 / 15 Blueprints</strong> (9 more needed)

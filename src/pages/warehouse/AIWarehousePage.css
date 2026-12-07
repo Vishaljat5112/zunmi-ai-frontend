@@ -132,6 +132,10 @@
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .collections-pills-row {
@@ -139,6 +143,8 @@
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .collection-folder-pill {
@@ -154,6 +160,9 @@
   color: #4B5565;
   cursor: pointer;
   transition: all 0.2s ease;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .collection-folder-pill:hover {
@@ -429,6 +438,9 @@
     -webkit-overflow-scrolling: touch;
     padding-bottom: 4px;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
   }
 
   .collection-folder-pill {
