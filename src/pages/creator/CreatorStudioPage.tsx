@@ -430,13 +430,78 @@ export const CreatorStudioPage: React.FC = () => {
     submittedAt?: string;
   }>>([]);
 
+  const [creatorEarnings, setCreatorEarnings] = useState({
+    totalEarnings: 0,
+    pendingBalance: 0,
+    availableBalance: 0,
+    paidEarnings: 0,
+    pendingPayouts: 0,
+    totalTransactions: 0,
+    currency: 'USD',
+    creatorSplitPercentage: 60,
+    payoutSchedule: 'Monthly on 1st',
+  });
+  const [creatorPayouts, setCreatorPayouts] = useState<Array<Record<string, unknown>>>([]);
+  const [isRequestingPayout, setIsRequestingPayout] = useState(false);
+
+  const formatUsd = (value: number) =>
+    Number(value || 0).toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+  const loadCreatorFinancials = async () => {
+    const [earningsRes, payoutsRes] = await Promise.all([
+      apiClient.getCreatorEarnings(),
+      apiClient.getCreatorPayouts(),
+    ]);
+    if (earningsRes?.earnings) {
+      setCreatorEarnings({
+        totalEarnings: Number(earningsRes.earnings.totalEarnings ?? 0),
+        pendingBalance: Number(earningsRes.earnings.pendingBalance ?? 0),
+        availableBalance: Number(earningsRes.earnings.availableBalance ?? 0),
+        paidEarnings: Number(earningsRes.earnings.paidEarnings ?? 0),
+        pendingPayouts: Number(earningsRes.earnings.pendingPayouts ?? 0),
+        totalTransactions: Number(earningsRes.earnings.totalTransactions ?? 0),
+        currency: String(earningsRes.earnings.currency || 'USD'),
+        creatorSplitPercentage: Number(earningsRes.earnings.creatorSplitPercentage ?? 60),
+        payoutSchedule: String(earningsRes.earnings.payoutSchedule || 'Monthly on 1st'),
+      });
+    }
+    setCreatorPayouts(Array.isArray(payoutsRes?.payouts) ? payoutsRes.payouts : []);
+  };
+
   useEffect(() => {
     if (!user) {
       setDbSubmissions([]);
+      setFollowersCount(0);
+      setCreatorPayouts([]);
+      setCreatorEarnings({
+        totalEarnings: 0,
+        pendingBalance: 0,
+        availableBalance: 0,
+        paidEarnings: 0,
+        pendingPayouts: 0,
+        totalTransactions: 0,
+        currency: 'USD',
+        creatorSplitPercentage: 60,
+        payoutSchedule: 'Monthly on 1st',
+      });
       return;
     }
-    apiClient.getCreatorProfile().catch(() => {});
-    apiClient.getCreatorSubmissions().then((r) => setDbSubmissions((r.submissions || []) as typeof dbSubmissions)).catch(() => {});
+    apiClient
+      .getCreatorProfile()
+      .then((r) => {
+        if (r?.profile) {
+          setFollowersCount(Number(r.profile.followers_count ?? 0));
+        }
+      })
+      .catch(() => {});
+    apiClient
+      .getCreatorSubmissions()
+      .then((r) => setDbSubmissions((r.submissions || []) as typeof dbSubmissions))
+      .catch(() => {});
+    loadCreatorFinancials().catch(() => {});
   }, [user?.id]);
 
   // Navigation Tabs with Route Sync
@@ -534,7 +599,7 @@ export const CreatorStudioPage: React.FC = () => {
 
   // Creator Profile State
   const [isFollowingCreator, setIsFollowingCreator] = useState(false);
-  const [followersCount, setFollowersCount] = useState(2840);
+  const [followersCount, setFollowersCount] = useState(0);
 
   // Upload Form State
   const [title, setTitle] = useState('');
@@ -1702,26 +1767,26 @@ export const CreatorStudioPage: React.FC = () => {
           {/* Wallet KPI Cards Row */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
             <div className="glass-panel" style={{ padding: '20px' }}>
-              <div style={{ fontSize: '12px', fontWeight: '700', color: '#5F6B85', textTransform: 'uppercase' }}>Available for Payout</div>
-              <div style={{ fontSize: '28px', fontWeight: '900', color: '#10B981', marginTop: '6px' }}>$3,420.00</div>
+              <div style={{ fontSize: '12px', fontWeight: '700', color: '#5F6B85', textTransform: 'uppercase' }}>Available Balance</div>
+              <div style={{ fontSize: '28px', fontWeight: '900', color: '#10B981', marginTop: '6px' }}>${formatUsd(creatorEarnings.availableBalance)}</div>
               <div style={{ fontSize: '12px', color: '#059669', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <CheckCircle2 size={13} /> Cleared &amp; Ready to Withdraw
+                <CheckCircle2 size={13} /> Paid Earnings: ${formatUsd(creatorEarnings.paidEarnings)}
               </div>
             </div>
 
             <div className="glass-panel" style={{ padding: '20px' }}>
-              <div style={{ fontSize: '12px', fontWeight: '700', color: '#5F6B85', textTransform: 'uppercase' }}>Pending Clearance</div>
-              <div style={{ fontSize: '28px', fontWeight: '900', color: '#F59E0B', marginTop: '6px' }}>$640.00</div>
+              <div style={{ fontSize: '12px', fontWeight: '700', color: '#5F6B85', textTransform: 'uppercase' }}>Pending Balance</div>
+              <div style={{ fontSize: '28px', fontWeight: '900', color: '#F59E0B', marginTop: '6px' }}>${formatUsd(creatorEarnings.pendingBalance)}</div>
               <div style={{ fontSize: '12px', color: '#D97706', marginTop: '4px' }}>
-                Expected clearance on 1st of next month
+                Payout Schedule: {creatorEarnings.payoutSchedule}
               </div>
             </div>
 
             <div className="glass-panel" style={{ padding: '20px' }}>
-              <div style={{ fontSize: '12px', fontWeight: '700', color: '#5F6B85', textTransform: 'uppercase' }}>Lifetime Gross Earnings</div>
-              <div style={{ fontSize: '28px', fontWeight: '900', color: '#6E56CF', marginTop: '6px' }}>$14,890.00</div>
+              <div style={{ fontSize: '12px', fontWeight: '700', color: '#5F6B85', textTransform: 'uppercase' }}>Total Earnings</div>
+              <div style={{ fontSize: '28px', fontWeight: '900', color: '#6E56CF', marginTop: '6px' }}>${formatUsd(creatorEarnings.totalEarnings)}</div>
               <div style={{ fontSize: '12px', color: '#5F6B85', marginTop: '4px' }}>
-                Across 142 blueprint downloads &amp; 8 custom projects
+                Total Transactions: {creatorEarnings.totalTransactions}
               </div>
             </div>
 
@@ -1729,14 +1794,39 @@ export const CreatorStudioPage: React.FC = () => {
               <button
                 type="button"
                 className="btn btn-primary"
-                style={{ width: '100%', justifyContent: 'center', padding: '12px 18px', fontSize: '14px', fontWeight: '800' }}
-                onClick={() => showToast('Payout request of $3,420.00 submitted via Stripe Connect! Estimated arrival: 2 business days.', 'success')}
+                disabled={isRequestingPayout || creatorEarnings.availableBalance <= 0}
+                style={{
+                  width: '100%',
+                  justifyContent: 'center',
+                  padding: '12px 18px',
+                  fontSize: '14px',
+                  fontWeight: '800',
+                  opacity: isRequestingPayout || creatorEarnings.availableBalance <= 0 ? 0.55 : 1,
+                  cursor: isRequestingPayout || creatorEarnings.availableBalance <= 0 ? 'not-allowed' : 'pointer',
+                }}
+                onClick={async () => {
+                  if (creatorEarnings.availableBalance <= 0 || isRequestingPayout) return;
+                  setIsRequestingPayout(true);
+                  try {
+                    const amountToRequest = creatorEarnings.availableBalance;
+                    const res = await apiClient.requestCreatorPayout(amountToRequest);
+                    await loadCreatorFinancials();
+                    showToast(res.message || `Payout request of $${formatUsd(amountToRequest)} submitted.`, 'success');
+                  } catch (err) {
+                    const message = err instanceof Error ? err.message : 'Unable to submit payout request';
+                    showToast(message, 'error');
+                  } finally {
+                    setIsRequestingPayout(false);
+                  }
+                }}
               >
                 <DollarSign size={16} />
-                <span>Request Payout ($3,420.00)</span>
+                <span>{isRequestingPayout ? 'Submitting...' : `Request Payout ($${formatUsd(creatorEarnings.availableBalance)})`}</span>
               </button>
               <div style={{ fontSize: '11px', color: '#5F6B85', textAlign: 'center', marginTop: '8px' }}>
-                Pmt Method: Connected Stripe Account (ending in •••• 4242)
+                {creatorEarnings.availableBalance > 0
+                  ? `Ready to request payout (${creatorEarnings.creatorSplitPercentage}% Creator Split)`
+                  : 'No available balance ready for payout'}
               </div>
             </div>
           </div>
@@ -1746,13 +1836,13 @@ export const CreatorStudioPage: React.FC = () => {
             <div className="panel-header" style={{ padding: '16px 20px', margin: 0, borderBottom: '1px solid #E5E7EB' }}>
               <div>
                 <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#111625', margin: 0 }}>
-                  Recent Revenue Sharing &amp; Commission Statements
+                  Recent Payout &amp; Earnings History
                 </h3>
                 <p style={{ fontSize: '12.5px', color: '#5F6B85', margin: '4px 0 0 0' }}>
-                  Audited royalty streams from Zunme Store, Community Marketplace, and Direct Client Hiring.
+                  Verified creator payout and earnings transactions stored in the database.
                 </p>
               </div>
-              <span className="badge badge-success">Royalty Rate: 75% Verified</span>
+              <span className="badge badge-success">Creator Split: {creatorEarnings.creatorSplitPercentage}%</span>
             </div>
 
             <div className="table-responsive">
@@ -1760,46 +1850,56 @@ export const CreatorStudioPage: React.FC = () => {
                 <thead>
                   <tr>
                     <th>Date</th>
-                    <th>Activity / Product</th>
-                    <th>Revenue Stream</th>
-                    <th>Gross Sale</th>
-                    <th>Your Royalty (75%)</th>
+                    <th>Transaction ID</th>
+                    <th>Method</th>
+                    <th>Amount</th>
+                    <th>Processed</th>
                     <th>Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr>
-                    <td style={{ fontWeight: '600' }}>Oct 16, 2026</td>
-                    <td style={{ fontWeight: '700', color: '#111625' }}>Enterprise B2B Cold Outreach Sequence</td>
-                    <td>Community Marketplace License</td>
-                    <td>$120.00</td>
-                    <td style={{ color: '#10B981', fontWeight: '800' }}>+$90.00</td>
-                    <td><span className="status-chip success">Cleared</span></td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: '600' }}>Oct 14, 2026</td>
-                    <td style={{ fontWeight: '700', color: '#111625' }}>Custom Topical SEO Map (Hired Project)</td>
-                    <td>Direct Client Hire</td>
-                    <td>$400.00</td>
-                    <td style={{ color: '#10B981', fontWeight: '800' }}>+$300.00</td>
-                    <td><span className="status-chip success">Cleared</span></td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: '600' }}>Oct 11, 2026</td>
-                    <td style={{ fontWeight: '700', color: '#111625' }}>Viral YouTube Script Architecture</td>
-                    <td>Community Marketplace License</td>
-                    <td>$80.00</td>
-                    <td style={{ color: '#10B981', fontWeight: '800' }}>+$60.00</td>
-                    <td><span className="status-chip success">Cleared</span></td>
-                  </tr>
-                  <tr>
-                    <td style={{ fontWeight: '600' }}>Oct 08, 2026</td>
-                    <td style={{ fontWeight: '700', color: '#111625' }}>3D Product Placement Reel Blueprint</td>
-                    <td>Zunme Store Digital Asset</td>
-                    <td>$240.00</td>
-                    <td style={{ color: '#10B981', fontWeight: '800' }}>+$180.00</td>
-                    <td><span className="status-chip warning">Pending Clear</span></td>
-                  </tr>
+                  {creatorPayouts.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} style={{ textAlign: 'center', padding: '28px 16px', color: '#5F6B85' }}>
+                        No earning or payout transactions recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    creatorPayouts.map((payout, idx) => {
+                      const status = String(payout.status || 'PENDING').toUpperCase();
+                      const statusClass =
+                        status === 'PAID' || status === 'APPROVED'
+                          ? 'success'
+                          : status === 'REJECTED' || status === 'FAILED'
+                            ? 'danger'
+                            : 'warning';
+                      const rawRequestedAt = payout.requested_at ?? payout.created_at;
+                      const createdDate = rawRequestedAt
+                        ? new Date(String(rawRequestedAt)).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: '2-digit',
+                            year: 'numeric',
+                          })
+                        : '—';
+                      const processedDate = payout.processed_at
+                        ? new Date(String(payout.processed_at)).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: '2-digit',
+                            year: 'numeric',
+                          })
+                        : '—';
+                      return (
+                        <tr key={String(payout.id || idx)}>
+                          <td style={{ fontWeight: '600' }}>{createdDate}</td>
+                          <td style={{ fontWeight: '700', color: '#111625' }}>{String(payout.id || '—')}</td>
+                          <td>{String(payout.payout_method || payout.method || 'Direct Bank / ACH')}</td>
+                          <td style={{ color: '#10B981', fontWeight: '800' }}>${formatUsd(Number(payout.amount || 0))}</td>
+                          <td>{processedDate}</td>
+                          <td><span className={`status-chip ${statusClass}`}>{status}</span></td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>

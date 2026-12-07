@@ -120,9 +120,15 @@ export const MerchantZonePage: React.FC = () => {
   const [merchantTransactions, setMerchantTransactions] = useState<Array<Record<string, unknown>>>([]);
 
   useEffect(() => {
-    apiClient.getMerchantProfile().then((r) => setMerchantProfile(r.profile || null)).catch(() => {});
-    apiClient.getMerchantTransactions().then((r) => setMerchantTransactions(r.transactions || [])).catch(() => {});
-  }, []);
+    apiClient.getMerchantProfile()
+      .then((r) => setMerchantProfile(r.profile || null))
+      .catch((err: unknown) => {
+        showToast(err instanceof Error ? err.message : 'Failed to load merchant profile.', 'error');
+      });
+    apiClient.getMerchantTransactions()
+      .then((r) => setMerchantTransactions(r.transactions || []))
+      .catch(() => {});
+  }, [showToast]);
   const [shopifyAutoSync, setShopifyAutoSync] = useState<boolean>(false);
   const [shopifyLastSyncTime, setShopifyLastSyncTime] = useState<string>('Never');
   const [shopifyProductsCount, setShopifyProductsCount] = useState<number>(0);
@@ -387,16 +393,18 @@ export const MerchantZonePage: React.FC = () => {
 
             <div className="merchant-kpi-card">
               <div className="merchant-kpi-header">
-                <span className="merchant-kpi-label">Gross Revenue (Demo)</span>
+                <span className="merchant-kpi-label">Gross Revenue</span>
                 <div className="merchant-kpi-icon-wrap" style={{ background: '#FEF3C7', color: '#D97706' }}>
                   <DollarSign size={17} />
                 </div>
               </div>
               <div className="merchant-kpi-value">
-                ${products.reduce((acc, p) => acc + (p.price * p.sales), 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                ${Number(merchantProfile?.grossRevenue ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
               <div className="merchant-kpi-subtext">
-                <span>515 total orders fulfilled</span>
+                <span>
+                  Net Balance: ${Number(merchantProfile?.balance ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} • {merchantTransactions.length} transactions
+                </span>
               </div>
             </div>
           </div>

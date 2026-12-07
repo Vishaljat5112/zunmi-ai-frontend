@@ -1328,8 +1328,17 @@ class ApiClient {
 
   public async getCreatorEarnings(): Promise<{
     success: boolean;
-    totalEarnings?: string | number;
-    pendingBalance?: string | number;
+    earnings?: {
+      totalEarnings: number;
+      pendingBalance: number;
+      availableBalance: number;
+      paidEarnings: number;
+      pendingPayouts: number;
+      totalTransactions: number;
+      currency: string;
+      creatorSplitPercentage: number;
+      payoutSchedule: string;
+    };
   }> {
     return this.request('/creator/earnings', { method: 'GET' });
   }
@@ -1338,7 +1347,12 @@ class ApiClient {
     return this.request('/creator/payouts', { method: 'GET' });
   }
 
-  public async requestCreatorPayout(amount: number): Promise<{ success: boolean; payout?: Record<string, unknown> }> {
+  public async requestCreatorPayout(amount: number): Promise<{
+    success: boolean;
+    payoutId?: string;
+    payout?: Record<string, unknown>;
+    message?: string;
+  }> {
     return this.request('/creator/payouts', {
       method: 'POST',
       body: JSON.stringify({ amount })
