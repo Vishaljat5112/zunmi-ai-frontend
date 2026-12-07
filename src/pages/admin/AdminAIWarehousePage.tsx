@@ -29,16 +29,21 @@ export const AdminAIWarehousePage: React.FC = () => {
   const [categoryFilter, setCategoryFilter] = useState('ALL');
   const [selectedAsset, setSelectedAsset] = useState<ModeratedWarehouseAsset | null>(null);
   const [assetsList, setAssetsList] = useState<ModeratedWarehouseAsset[]>([]);
+  const [categories, setCategories] = useState<string[]>(['ALL']);
 
   useEffect(() => {
-    apiClient.getWarehouseTemplates()
-      .then((res) => {
-        const mapped: ModeratedWarehouseAsset[] = (res.templates || []).map((t) => ({
+    Promise.allSettled([
+      apiClient.getWarehouseTemplates(),
+      apiClient.getWarehouseCategories()
+    ]).then(([tplRes, catRes]) => {
+      if (tplRes.status === 'fulfilled') {
+        const mapped: ModeratedWarehouseAsset[] = (tplRes.value.templates || []).map((t) => ({
           id: String(t.id),
           title: String(t.title || ''),
           description: String(t.description || ''),
           category: (String(t.category || 'Templates') as WarehouseAsset['category']),
           creatorName: String(t.creatorName || 'Creator'),
+          isVerifiedCreator: Boolean(t.isVerifiedCreator),
           tags: Array.isArray(t.tags) ? (t.tags as string[]) : [],
           downloads: Number(t.downloads || 0),
           rating: Number(t.rating || 5),
@@ -51,8 +56,16 @@ export const AdminAIWarehousePage: React.FC = () => {
           moderationStatus: (String(t.moderationStatus || 'APPROVED') as ModeratedWarehouseAsset['moderationStatus'])
         }));
         setAssetsList(mapped);
-      })
-      .catch((err: unknown) => showToast(err instanceof Error ? err.message : 'Failed to load warehouse.', 'error'));
+      } else {
+        const err = tplRes.reason;
+        showToast(err instanceof Error ? err.message : 'Failed to load warehouse.', 'error');
+      }
+
+      if (catRes.status === 'fulfilled') {
+        const dbCats = (catRes.value.categories || []).map((c) => String(c.name)).filter(Boolean);
+        setCategories(['ALL', ...dbCats]);
+      }
+    });
   }, [showToast]);
 
   const filtered = assetsList.filter((a) => {
@@ -81,43 +94,49 @@ export const AdminAIWarehousePage: React.FC = () => {
     }
 
     const newStatus = action === 'approve' ? 'APPROVED' : 'FLAGGED';
-    setAssetsList((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, moderationStatus: newStatus } : a))
-    );
-
-    if (selectedAsset?.id === id) {
-      setSelectedAsset((prev) => prev ? { ...prev, moderationStatus: newStatus } : null);
+    try {
+      await apiClient.updateWarehouseTemplate(id, { moderationStatus: newStatus });
+      setAssetsList((prev) =>
+        prev.map((a) => (a.id === id ? { ...a, moderationStatus: newStatus } : a))
+      );
+      if (selectedAsset?.id === id) {
+        setSelectedAsset((prev) => (prev ? { ...prev, moderationStatus: newStatus } : null));
+      }
+      showToast(
+        action === 'approve'
+          ? `Asset "${target.title}" approved in MySQL`
+          : `Asset "${target.title}" flagged in MySQL`,
+        action === 'approve' ? 'success' : 'warning'
+      );
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to update moderation status.', 'error');
     }
-
-    showToast(
-      action === 'approve'
-        ? `Asset "${target.title}" approved for global discovery`
-        : `Asset "${target.title}" flagged for copyright/safety review`,
-      action === 'approve' ? 'success' : 'warning'
-    );
   };
 
-  const handleCycleLicenseTier = (id: string) => {
+  const handleCycleLicenseTier = async (id: string) => {
+    const target = assetsList.find((a) => a.id === id);
+    if (!target) return;
+
     const tiers: ('Commercial Pro' | 'Standard Community' | 'Open Source')[] = [
       'Commercial Pro',
       'Standard Community',
       'Open Source'
     ];
+    const currentIndex = tiers.indexOf(target.licensing);
+    const nextTier = tiers[(currentIndex + 1) % tiers.length];
 
-    setAssetsList((prev) =>
-      prev.map((a) => {
-        if (a.id === id) {
-          const currentIndex = tiers.indexOf(a.licensing);
-          const nextTier = tiers[(currentIndex + 1) % tiers.length];
-          showToast(`License tier for "${a.title}" updated to "${nextTier}"`, 'success');
-          if (selectedAsset?.id === id) {
-            setSelectedAsset((prev) => prev ? { ...prev, licensing: nextTier } : null);
-          }
-          return { ...a, licensing: nextTier };
-        }
-        return a;
-      })
-    );
+    try {
+      await apiClient.updateWarehouseTemplate(id, { licensing: nextTier });
+      setAssetsList((prev) =>
+        prev.map((a) => (a.id === id ? { ...a, licensing: nextTier } : a))
+      );
+      if (selectedAsset?.id === id) {
+        setSelectedAsset((prev) => (prev ? { ...prev, licensing: nextTier } : null));
+      }
+      showToast(`License tier for "${target.title}" saved as "${nextTier}" in MySQL`, 'success');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to update license tier.', 'error');
+    }
   };
 
   return (
@@ -155,7 +174,7 @@ export const AdminAIWarehousePage: React.FC = () => {
           </div>
 
           <div className="filter-pills-row">
-            {['ALL', 'Templates', 'Prompts', 'Scripts', 'Copy Packs', 'Workflows', 'Product Placement'].map((cat) => (
+            {categories.map((cat) => (
               <button
                 key={cat}
                 className={`filter-pill ${categoryFilter === cat ? 'active' : ''}`}
@@ -439,10 +458,10 @@ export const AdminAIWarehousePage: React.FC = () => {
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
                   <span style={{ fontSize: '12px', fontWeight: '700', color: '#111625' }}>
-                    Blueprint / Prompt Content Preview
+                    Database Record &amp; Blueprint Metadata
                   </span>
-                  <span style={{ fontSize: '11px', color: '#059669', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <CheckCircle2 size={12} /> Passed Security Scan
+                  <span style={{ fontSize: '11px', color: selectedAsset.moderationStatus === 'FLAGGED' ? '#E11D48' : '#059669', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    <CheckCircle2 size={12} /> Status: {selectedAsset.moderationStatus || 'APPROVED'}
                   </span>
                 </div>
                 <pre style={{
@@ -458,16 +477,18 @@ export const AdminAIWarehousePage: React.FC = () => {
                   overflowY: 'auto',
                   border: '1px solid rgba(255,255,255,0.08)'
                 }}>
-{`// System Blueprint Specification for [${selectedAsset.title}]
-Target Category: ${selectedAsset.category}
-Licensing Policy: ${selectedAsset.licensing}
-Verified Authority: ${selectedAsset.isVerifiedCreator ? 'True (Cryptographic Signature Valid)' : 'Standard Community'}
+{`ID: ${selectedAsset.id}
+Title: ${selectedAsset.title}
+Category: ${selectedAsset.category}
+Format: ${selectedAsset.format}
+Licensing: ${selectedAsset.licensing}
+Creator: ${selectedAsset.creatorName} (${selectedAsset.isVerifiedCreator ? 'Verified' : 'Standard'})
+Rating: ${selectedAsset.rating} / 5.0 | Downloads: ${selectedAsset.downloads} | Likes: ${selectedAsset.likes}
+Created At: ${new Date(selectedAsset.createdAt).toLocaleString()}
+Tags: ${selectedAsset.tags.join(', ') || 'None'}
 
---- EXECUTION BLUEPRINT ---
-Prompt Framework:
-Act as a world-class executive copywriter and AI reasoning specialist.
-Generate a structured, high-conversion multi-tier output adhering to Zunme AI quality benchmarks.
-Validate references, maintain structural symmetry, and apply optimal conversion triggers.`}
+Description:
+${selectedAsset.description}`}
                 </pre>
               </div>
             </div>

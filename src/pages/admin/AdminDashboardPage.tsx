@@ -4,14 +4,10 @@ import {
   Users,
   Wand2,
   Package,
-  Sparkles,
   LifeBuoy,
-  CheckCircle2,
   Clock,
-  ArrowUpRight,
   TrendingUp,
-  FileCheck2,
-  AlertCircle
+  FileCheck2
 } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
 import '../../styles/dashboard.css';
@@ -19,10 +15,12 @@ import '../../styles/dashboard.css';
 export const AdminDashboardPage: React.FC = () => {
   const [metrics, setMetrics] = useState<Record<string, unknown>>({});
   const [adminUsers, setAdminUsers] = useState<Array<{ status?: string; role?: string }>>([]);
-  const [creatorSubmissions, setCreatorSubmissions] = useState<Array<{ status?: string }>>([]);
+  const [creatorSubmissions, setCreatorSubmissions] = useState<Array<{ id?: string; title?: string; category?: string; status?: string }>>([]);
   const [libraryItems, setLibraryItems] = useState<Array<Record<string, unknown>>>([]);
-  const [warehouseAssets, setWarehouseAssets] = useState<Array<Record<string, unknown>>>([]);
+  const [warehouseAssets, setWarehouseAssets] = useState<Array<{ id?: string; title?: string; creatorName?: string; category?: string; moderationStatus?: string }>>([]);
   const [integrations, setIntegrations] = useState<Array<{ integration_status?: string; status?: string }>>([]);
+  const [supportTickets, setSupportTickets] = useState<Array<{ id?: string; subject?: string; user_name?: string; category?: string; status?: string }>>([]);
+  const [auditLogs, setAuditLogs] = useState<Array<{ id?: string; action?: string; actor?: string; resource?: string; status?: string; timestamp?: string }>>([]);
 
   useEffect(() => {
     Promise.allSettled([
@@ -30,16 +28,61 @@ export const AdminDashboardPage: React.FC = () => {
       apiClient.getAdminUsers().then((r) => setAdminUsers((r.users || []) as typeof adminUsers)),
       apiClient.getAdminCreatorSubmissions().then((r) => setCreatorSubmissions((r.submissions || []) as typeof creatorSubmissions)),
       apiClient.getLibraryItems().then((items) => setLibraryItems(items as unknown as typeof libraryItems)),
-      apiClient.getWarehouseTemplates().then((r) => setWarehouseAssets(r.templates || [])),
-      apiClient.getIntegrationsList().then((r) => setIntegrations((r.integrations || []) as typeof integrations))
+      apiClient.getWarehouseTemplates().then((r) => setWarehouseAssets((r.templates || []) as typeof warehouseAssets)),
+      apiClient.getIntegrationsList().then((r) => setIntegrations((r.integrations || []) as typeof integrations)),
+      apiClient.getAdminSupportTickets().then((r) => setSupportTickets((r.tickets || []) as typeof supportTickets)),
+      apiClient.getAdminAuditLogs().then((r) => setAuditLogs((r.auditLogs || []) as typeof auditLogs))
     ]);
   }, []);
 
+  const totalUsersCount = Number(metrics.totalUsers ?? adminUsers.length);
   const activeUsersCount = Number(metrics.activeUsers ?? adminUsers.filter((u) => u.status === 'ACTIVE').length);
+  const staffAdminsCount = Number(metrics.staffAdmins ?? adminUsers.filter((u) => u.role === 'ADMIN' || u.role === 'SUPER_ADMIN').length);
   const pendingReviewsCount = creatorSubmissions.filter((s) => s.status === 'IN_REVIEW').length;
   const connectedIntegrationsCount = Number(
     metrics.activeIntegrations ?? integrations.filter((i) => i.integration_status === 'ACTIVE' || i.status === 'CONNECTED').length
   );
+
+  const openTicketsCount = supportTickets.filter((t) => String(t.status || '').toUpperCase() !== 'RESOLVED').length;
+  const resolvedTicketsCount = supportTickets.filter((t) => String(t.status || '').toUpperCase() === 'RESOLVED').length;
+
+  const monthlyGrowth = Array.isArray(metrics.monthlyGrowth)
+    ? (metrics.monthlyGrowth as Array<{ ym: string; month: string; count: number }>)
+    : [];
+  const maxGrowthCount = Math.max(...monthlyGrowth.map((m) => Number(m.count || 0)), 1);
+  const totalMessages = Number(metrics.totalMessages ?? 0);
+  const totalSearches = Number(metrics.totalSearches ?? 0);
+  const dbLatencyMs = Number(metrics.dbLatencyMs ?? 0);
+
+  const pendingTasks: Array<{ id: string; title: string; subtitle: string; to: string; cta: string }> = [
+    ...creatorSubmissions
+      .filter((s) => s.status === 'IN_REVIEW')
+      .map((s) => ({
+        id: `sub_${s.id}`,
+        title: `Review Creator Submission: ${s.title || 'Untitled'}`,
+        subtitle: `Category: ${s.category || 'General'} • Status: IN_REVIEW`,
+        to: '/admin/creators',
+        cta: 'Review'
+      })),
+    ...warehouseAssets
+      .filter((w) => w.moderationStatus === 'PENDING' || w.moderationStatus === 'FLAGGED')
+      .map((w) => ({
+        id: `wh_${w.id}`,
+        title: `Moderate Warehouse Asset: ${w.title || 'Untitled'}`,
+        subtitle: `By ${w.creatorName || 'Creator'} • ${w.moderationStatus}`,
+        to: '/admin/warehouse',
+        cta: 'Moderate'
+      })),
+    ...supportTickets
+      .filter((t) => String(t.status || '').toUpperCase() === 'OPEN')
+      .map((t) => ({
+        id: `tkt_${t.id}`,
+        title: `Open Support Ticket: ${t.subject || 'Ticket'}`,
+        subtitle: `From ${t.user_name || 'User'} • ${t.category || 'General'}`,
+        to: '/admin/support',
+        cta: 'Resolve'
+      }))
+  ];
 
   return (
     <div className="dashboard-page-container">
@@ -71,10 +114,10 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
             <span className="metric-badge positive">{activeUsersCount} Active</span>
           </div>
-          <div className="metric-value">{adminUsers.length}</div>
+          <div className="metric-value">{totalUsersCount}</div>
           <div className="metric-label">Registered Accounts</div>
           <div style={{ fontSize: '11px', color: '#94A3B8' }}>
-            {adminUsers.filter((u) => u.role === 'ADMIN').length} Staff Administrators
+            {staffAdminsCount} Staff Administrators
           </div>
         </div>
 
@@ -97,7 +140,7 @@ export const AdminDashboardPage: React.FC = () => {
             <div className="metric-icon-box" style={{ color: '#FBBF24', background: 'rgba(245, 158, 11, 0.12)' }}>
               <Clock size={20} />
             </div>
-            <span className="metric-badge warning">Needs Action</span>
+            <span className="metric-badge warning">{pendingReviewsCount > 0 ? 'Needs Action' : 'Clear'}</span>
           </div>
           <div className="metric-value">{pendingReviewsCount}</div>
           <div className="metric-label">Pending Creator Submissions</div>
@@ -111,69 +154,75 @@ export const AdminDashboardPage: React.FC = () => {
             <div className="metric-icon-box" style={{ color: '#34D399', background: 'rgba(16, 185, 129, 0.12)' }}>
               <LifeBuoy size={20} />
             </div>
-            <span className="metric-badge positive">All Clear</span>
+            <span className={`metric-badge ${openTicketsCount > 0 ? 'warning' : 'positive'}`}>
+              {openTicketsCount > 0 ? 'Active Queue' : 'All Clear'}
+            </span>
           </div>
-          <div className="metric-value">2</div>
+          <div className="metric-value">{openTicketsCount}</div>
           <div className="metric-label">Open Support Tickets</div>
           <div style={{ fontSize: '11px', color: '#94A3B8' }}>
-            Avg resolution time: 42 mins
+            {resolvedTicketsCount} resolved • {supportTickets.length} total tickets
           </div>
         </div>
       </div>
 
-      {/* Grid: Platform Usage Graph + Pending Tasks */}
+      {/* Grid: Real DB Monthly Growth + Real Pending Tasks */}
       <div className="cards-grid-2">
-        {/* Platform Usage Graph based on real data */}
         <div className="glass-panel">
           <div className="panel-header">
             <div>
               <div className="panel-title">
                 <TrendingUp size={18} color="#A78BFA" />
-                Platform Tool Usage & API Telemetry
+                Registered Accounts &amp; Platform Activity
               </div>
-              <div className="panel-subtitle">Weekly queries and generation requests</div>
+              <div className="panel-subtitle">Monthly registered accounts (last 6 months from MySQL)</div>
             </div>
-            <span className="badge badge-primary">Active Week</span>
+            <span className="badge badge-primary">
+              {monthlyGrowth.length > 0 ? `${monthlyGrowth[0].month}–${monthlyGrowth[monthlyGrowth.length - 1].month}` : 'Live DB'}
+            </span>
           </div>
 
           <div style={{ padding: '16px 0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '140px', gap: '10px', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-              {[
-                { day: 'Mon', count: '3,840', h: '55%' },
-                { day: 'Tue', count: '4,620', h: '68%' },
-                { day: 'Wed', count: '5,180', h: '78%' },
-                { day: 'Thu', count: '4,950', h: '72%' },
-                { day: 'Fri', count: '6,420', h: '92%', active: true },
-                { day: 'Sat', count: '3,100', h: '45%' },
-                { day: 'Sun', count: '2,900', h: '40%' }
-              ].map((bar) => (
-                <div key={bar.day} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: '6px' }}>
-                  <span style={{ fontSize: '10px', fontWeight: '700', color: bar.active ? '#DDD6FE' : '#94A3B8' }}>{bar.count}</span>
-                  <div
-                    style={{
-                      width: '100%',
-                      maxWidth: '36px',
-                      height: bar.h,
-                      borderRadius: '6px 6px 0 0',
-                      background: bar.active
-                        ? 'linear-gradient(180deg, #A78BFA 0%, #6E56CF 100%)'
-                        : '#E8ECF5',
-                      border: bar.active ? '1px solid rgba(110, 86, 207, 0.4)' : '1px solid #E2E8F0'
-                    }}
-                  />
-                  <span style={{ fontSize: '11px', color: '#5F6B85' }}>{bar.day}</span>
+              {monthlyGrowth.length === 0 ? (
+                <div style={{ width: '100%', textAlign: 'center', fontSize: '12px', color: '#94A3B8', alignSelf: 'center' }}>
+                  No registration history in database yet.
                 </div>
-              ))}
+              ) : (
+                monthlyGrowth.map((bar, idx) => {
+                  const countNum = Number(bar.count || 0);
+                  const isLatest = idx === monthlyGrowth.length - 1;
+                  const barHeight = countNum === 0 ? '4px' : `${Math.max(12, Math.round((countNum / maxGrowthCount) * 100))}%`;
+                  return (
+                    <div key={bar.ym || bar.month} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: '6px' }}>
+                      <span style={{ fontSize: '10px', fontWeight: '700', color: isLatest ? '#6E56CF' : '#94A3B8' }}>{countNum}</span>
+                      <div
+                        style={{
+                          width: '100%',
+                          maxWidth: '36px',
+                          height: barHeight,
+                          borderRadius: '6px 6px 0 0',
+                          background: isLatest
+                            ? 'linear-gradient(180deg, #A78BFA 0%, #6E56CF 100%)'
+                            : '#E8ECF5',
+                          border: isLatest ? '1px solid rgba(110, 86, 207, 0.4)' : '1px solid #E2E8F0'
+                        }}
+                      />
+                      <span style={{ fontSize: '11px', color: '#5F6B85' }}>{bar.month}</span>
+                    </div>
+                  );
+                })
+              )}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#94A3B8' }}>
-              <span>Peak Day: <strong>Friday (6,420 runs)</strong></span>
-              <span>Avg Latency: <strong>210ms</strong></span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#94A3B8', gap: '12px', flexWrap: 'wrap' }}>
+              <span>Messages: <strong>{totalMessages.toLocaleString()}</strong> • Searches: <strong>{totalSearches.toLocaleString()}</strong></span>
+              <span>DB Latency: <strong>{dbLatencyMs}ms</strong></span>
             </div>
           </div>
         </div>
 
-        {/* Pending Operational Tasks */}
+        {/* Pending Operational Tasks from Live DB */}
         <div className="glass-panel">
           <div className="panel-header">
             <div>
@@ -181,82 +230,71 @@ export const AdminDashboardPage: React.FC = () => {
                 <FileCheck2 size={18} color="#38BDF8" />
                 Pending Operational Tasks
               </div>
-              <div className="panel-subtitle">Action items requiring review</div>
+              <div className="panel-subtitle">Live items requiring review or moderation</div>
             </div>
-            <span className="badge badge-warning">3 Pending</span>
+            <span className={`badge ${pendingTasks.length > 0 ? 'badge-warning' : 'badge-success'}`}>
+              {pendingTasks.length} Pending
+            </span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            <div style={{ padding: '12px', borderRadius: '10px', background: '#FAFBFD', border: '1px solid #E8ECF5', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: '700', color: '#111625' }}>
-                  Review Creator Submission: Solopreneur Blueprint
-                </div>
-                <div style={{ fontSize: '11px', color: '#5F6B85', marginTop: '2px' }}>
-                  Submitted by Sarah Connor • Branding Category
-                </div>
+            {pendingTasks.length === 0 ? (
+              <div style={{ padding: '28px 12px', textAlign: 'center', fontSize: '13px', color: '#64748B' }}>
+                All operational queues are clear.
               </div>
-              <NavLink to="/admin/creators" className="btn btn-secondary btn-sm" style={{ padding: '4px 10px', fontSize: '11px' }}>
-                Review
-              </NavLink>
-            </div>
-
-            <div style={{ padding: '12px', borderRadius: '10px', background: '#FAFBFD', border: '1px solid #E8ECF5', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: '700', color: '#111625' }}>
-                  Approve AI Warehouse Asset: Competitor SEO Chain
+            ) : (
+              pendingTasks.slice(0, 4).map((task) => (
+                <div key={task.id} style={{ padding: '12px', borderRadius: '10px', background: '#FAFBFD', border: '1px solid #E8ECF5', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
+                  <div>
+                    <div style={{ fontSize: '13px', fontWeight: '700', color: '#111625' }}>
+                      {task.title}
+                    </div>
+                    <div style={{ fontSize: '11px', color: '#5F6B85', marginTop: '2px' }}>
+                      {task.subtitle}
+                    </div>
+                  </div>
+                  <NavLink to={task.to} className="btn btn-secondary btn-sm" style={{ padding: '4px 10px', fontSize: '11px', whiteSpace: 'nowrap' }}>
+                    {task.cta}
+                  </NavLink>
                 </div>
-                <div style={{ fontSize: '11px', color: '#5F6B85', marginTop: '2px' }}>
-                  Submitted by Marcus Vance • Prompts Category
-                </div>
-              </div>
-              <NavLink to="/admin/warehouse" className="btn btn-secondary btn-sm" style={{ padding: '4px 10px', fontSize: '11px' }}>
-                Moderate
-              </NavLink>
-            </div>
-
-            <div style={{ padding: '12px', borderRadius: '10px', background: '#FAFBFD', border: '1px solid #E8ECF5', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ fontSize: '13px', fontWeight: '700', color: '#111625' }}>
-                  nErgy CRM Integration Scheduled Health Check
-                </div>
-                <div style={{ fontSize: '11px', color: '#5F6B85', marginTop: '2px' }}>
-                  Currently in MAINTENANCE mode for pipeline sync
-                </div>
-              </div>
-              <NavLink to="/admin/integrations" className="btn btn-outline btn-sm" style={{ padding: '4px 10px', fontSize: '11px' }}>
-                Status
-              </NavLink>
-            </div>
+              ))
+            )}
           </div>
         </div>
       </div>
 
-      {/* Recent Operational Activity */}
+      {/* Recent Operational Activity from Live DB Audit Logs */}
       <div className="glass-panel">
         <div className="panel-header">
           <div className="panel-title">
             <Clock size={18} color="#A78BFA" />
             Recent Operational Activity Log
           </div>
-          <span className="badge badge-neutral">Live Telemetry</span>
+          <span className="badge badge-neutral">Live Database Logs</span>
         </div>
 
         <div className="admin-activity-list">
-          {[
-            { action: 'Creator Submission Approved', desc: 'Viral Hooks 2026 published to Community Warehouse', time: '12 mins ago', badge: 'success' },
-            { action: 'User Suspended for Rate Limit Abuse', desc: 'usr_3 flagged by automated anomaly monitor', time: '1 hour ago', badge: 'warning' },
-            { action: 'Tavily Search Engine Benchmark', desc: '180ms p95 response time validated across 1,200 queries', time: '3 hours ago', badge: 'info' },
-            { action: 'New Content Studio Preset Deployed', desc: 'Added "LinkedIn Carousel Strategy" to 1,000+ catalog', time: '6 hours ago', badge: 'success' }
-          ].map((act, i) => (
-            <div key={i} className="admin-activity-item">
-              <div className="admin-activity-main">
-                <span className={`status-chip ${act.badge}`}>{act.action}</span>
-                <span className="admin-activity-desc">{act.desc}</span>
-              </div>
-              <span className="admin-activity-time">{act.time}</span>
+          {auditLogs.length === 0 ? (
+            <div style={{ padding: '20px', textAlign: 'center', fontSize: '13px', color: '#94A3B8' }}>
+              No operational audit logs recorded in database yet.
             </div>
-          ))}
+          ) : (
+            auditLogs.slice(0, 5).map((act, i) => (
+              <div key={act.id || i} className="admin-activity-item">
+                <div className="admin-activity-main">
+                  <span className={`status-chip ${act.status === 'FAILED' ? 'danger' : act.status === 'WARNING' ? 'warning' : 'success'}`}>
+                    {String(act.action || 'EVENT').replace(/_/g, ' ')}
+                  </span>
+                  <span className="admin-activity-desc">
+                    By {act.actor || 'System'} • {act.resource || 'Platform'}
+                  </span>
+                </div>
+                <span className="admin-activity-time">
+                  {act.timestamp ? new Date(act.timestamp).toLocaleString() : ''}
+                </span>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

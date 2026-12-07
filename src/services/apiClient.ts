@@ -1233,6 +1233,13 @@ class ApiClient {
 
   // --- AI Warehouse Endpoints ---
 
+  public async getWarehouseCategories(): Promise<{
+    success: boolean;
+    categories: Array<{ id: string; name: string; slug: string; icon?: string; display_order?: number }>;
+  }> {
+    return this.request('/warehouse/categories', { method: 'GET' });
+  }
+
   public async getWarehouseTemplates(params?: {
     category?: string;
     search?: string;
@@ -1242,6 +1249,25 @@ class ApiClient {
     if (params?.search?.trim()) qs.set('search', params.search.trim());
     const q = qs.toString() ? `?${qs.toString()}` : '';
     return this.request(`/warehouse/templates${q}`, { method: 'GET' });
+  }
+
+  public async updateWarehouseTemplate(
+    id: string,
+    data: {
+      title?: string;
+      description?: string;
+      category?: string;
+      moderationStatus?: 'APPROVED' | 'FLAGGED' | 'PENDING';
+      licensing?: 'Commercial Pro' | 'Standard Community' | 'Open Source';
+      isSaved?: boolean;
+      likes?: number;
+      downloads?: number;
+    }
+  ): Promise<{ success: boolean; id: string; moderationStatus?: string; licensing?: string }> {
+    return this.request(`/warehouse/templates/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
   }
 
   public async createWarehouseTemplate(data: {
@@ -2034,6 +2060,10 @@ class ApiClient {
     });
   }
 
+  public async getPublicPlans(): Promise<{ success: boolean; plans: Array<Record<string, unknown>> }> {
+    return this.request('/plans', { method: 'GET' });
+  }
+
   public async getAdminPlans(): Promise<{ success: boolean; plans: Array<Record<string, unknown>> }> {
     return this.request('/admin/plans', { method: 'GET' });
   }
@@ -2112,12 +2142,13 @@ class ApiClient {
     });
   }
 
-  public async getAdminReportsOverview(): Promise<{
+  public async getAdminReportsOverview(range: '7d' | '30d' | '90d' | 'all' = '30d'): Promise<{
     success: boolean;
+    range?: string;
     features: Array<Record<string, unknown>>;
     telemetry: Record<string, unknown>;
   }> {
-    return this.request('/admin/reports/overview', { method: 'GET' });
+    return this.request(`/admin/reports/overview?range=${encodeURIComponent(range)}`, { method: 'GET' });
   }
 
   public async getAdminCreatorSubmissions(): Promise<{ success: boolean; submissions: Array<Record<string, unknown>> }> {
@@ -2126,9 +2157,9 @@ class ApiClient {
 
   public async reviewAdminCreatorSubmission(
     id: string,
-    status: 'APPROVED' | 'REJECTED',
+    status: 'APPROVED' | 'CHANGES_REQUESTED' | 'REJECTED',
     feedback?: string
-  ): Promise<{ success: boolean; id: string }> {
+  ): Promise<{ success: boolean; id: string; status?: string; feedback?: string }> {
     return this.request(`/admin/creator/submissions/${encodeURIComponent(id)}/review`, {
       method: 'PATCH',
       body: JSON.stringify({ status, feedback })

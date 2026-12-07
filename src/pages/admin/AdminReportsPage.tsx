@@ -6,21 +6,30 @@ import {
   Cpu,
   Clock,
   Download,
-  CheckCircle2,
-  Calendar,
-  Filter,
-  RefreshCw,
-  FolderX
+  RefreshCw
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { apiClient } from '../../services/apiClient';
 import { exportToCsv } from '../../components/modals/CsvImportModal';
 import '../../styles/dashboard.css';
 
+function formatTokenCount(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return String(n);
+}
+
+function formatStorageSize(bytes: number): string {
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${bytes} B`;
+}
+
 export const AdminReportsPage: React.FC = () => {
-  const { conversations, libraryItems, showToast } = useApp();
-  const [selectedRange, setSelectedRange] = useState<'7d' | '30d' | '90d' | 'custom'>('7d');
-  const [filterQuery, setFilterQuery] = useState('');
+  const { showToast } = useApp();
+  const [selectedRange, setSelectedRange] = useState<'7d' | '30d' | '90d' | 'all'>('30d');
+  const [telemetry, setTelemetry] = useState<Record<string, unknown>>({});
   const [TELEMETRY_FEATURES, setTelemetryFeatures] = useState<Array<{
     label: string;
     percent: number;
@@ -30,20 +39,22 @@ export const AdminReportsPage: React.FC = () => {
   }>>([]);
 
   useEffect(() => {
-    apiClient.getAdminReportsOverview()
+    apiClient.getAdminReportsOverview(selectedRange)
       .then((res) => {
         if (Array.isArray(res.features)) {
           setTelemetryFeatures(res.features as typeof TELEMETRY_FEATURES);
         }
+        setTelemetry(res.telemetry || {});
       })
       .catch((err: unknown) => {
         showToast(err instanceof Error ? err.message : 'Failed to load telemetry reports.', 'error');
       });
-  }, [showToast]);
+  }, [selectedRange, showToast]);
 
-  const filteredFeatures = TELEMETRY_FEATURES.filter((f) =>
-    selectedRange === 'custom' ? false : f.label.toLowerCase().includes(filterQuery.toLowerCase())
-  );
+  const totalTokens = Number(telemetry.totalTokens ?? 0);
+  const totalMessages = Number(telemetry.totalMessages ?? 0);
+  const dbLatencyMs = Number(telemetry.dbLatencyMs ?? 0);
+  const totalStorageBytes = Number(telemetry.totalStorageBytes ?? 0);
 
   const handleExportTelemetry = () => {
     const exportData = TELEMETRY_FEATURES.map((item) => ({
@@ -51,8 +62,8 @@ export const AdminReportsPage: React.FC = () => {
       category: item.category,
       requestVolume: item.count,
       allocationPercentage: `${item.percent}%`,
-      p95LatencyMs: '210ms',
-      timeframe: selectedRange === '7d' ? 'Last 7 Days' : selectedRange === '30d' ? 'Last 30 Days' : 'Last 90 Days',
+      dbLatencyMs: `${dbLatencyMs}ms`,
+      timeframe: selectedRange === 'all' ? 'All Time' : `Last ${selectedRange}`,
       exportedAt: new Date().toISOString()
     }));
     exportToCsv(`zunme_platform_telemetry_${selectedRange}.csv`, exportData);
@@ -68,7 +79,7 @@ export const AdminReportsPage: React.FC = () => {
             Platform Reports & Analytics
           </h1>
           <p className="dashboard-subtitle">
-            Empirical usage reports, system latency percentiles, compute token volume, and storage utilization.
+            Empirical usage reports, database query latency, compute token volume, and storage utilization.
           </p>
         </div>
 
@@ -78,11 +89,11 @@ export const AdminReportsPage: React.FC = () => {
               { id: '7d', label: '7 Days' },
               { id: '30d', label: '30 Days' },
               { id: '90d', label: '90 Days' },
-              { id: 'custom', label: 'Custom Range' }
+              { id: 'all', label: 'All Time' }
             ].map((rng) => (
               <button
                 key={rng.id}
-                onClick={() => setSelectedRange(rng.id as any)}
+                onClick={() => setSelectedRange(rng.id as '7d' | '30d' | '90d' | 'all')}
                 style={{
                   padding: '5px 12px',
                   borderRadius: '7px',
@@ -114,10 +125,10 @@ export const AdminReportsPage: React.FC = () => {
             <div className="metric-icon-box">
               <Cpu size={20} />
             </div>
-            <span className="metric-badge positive">Normalized</span>
+            <span className="metric-badge positive">{totalMessages.toLocaleString()} msgs</span>
           </div>
-          <div className="metric-value">{selectedRange === 'custom' ? '0' : selectedRange === '90d' ? '31.2M' : selectedRange === '30d' ? '10.8M' : '2.4M'}</div>
-          <div className="metric-label">LLM Tokens Ingested ({selectedRange === 'custom' ? 'Custom Window' : selectedRange})</div>
+          <div className="metric-value">{formatTokenCount(totalTokens)}</div>
+          <div className="metric-label">LLM Tokens Recorded ({selectedRange === 'all' ? 'All Time' : selectedRange})</div>
         </div>
 
         <div className="metric-card">
@@ -125,10 +136,10 @@ export const AdminReportsPage: React.FC = () => {
             <div className="metric-icon-box" style={{ color: '#38BDF8', background: 'rgba(56, 189, 248, 0.12)' }}>
               <Clock size={20} />
             </div>
-            <span className="metric-badge positive">p95 &lt; 300ms</span>
+            <span className="metric-badge positive">Live MySQL</span>
           </div>
-          <div className="metric-value">{selectedRange === 'custom' ? '0ms' : '210ms'}</div>
-          <div className="metric-label">Average API Latency</div>
+          <div className="metric-value">{dbLatencyMs}ms</div>
+          <div className="metric-label">Database Query Latency</div>
         </div>
 
         <div className="metric-card">
@@ -136,10 +147,10 @@ export const AdminReportsPage: React.FC = () => {
             <div className="metric-icon-box" style={{ color: '#34D399', background: 'rgba(16, 185, 129, 0.12)' }}>
               <Database size={20} />
             </div>
-            <span className="metric-badge neutral">12.4 GB / 100 GB</span>
+            <span className="metric-badge neutral">Library + Uploads</span>
           </div>
-          <div className="metric-value">{selectedRange === 'custom' ? '0%' : '12.4%'}</div>
-          <div className="metric-label">S3 Cloud Storage Allocation</div>
+          <div className="metric-value">{formatStorageSize(totalStorageBytes)}</div>
+          <div className="metric-label">Stored Data Volume ({selectedRange === 'all' ? 'All Time' : selectedRange})</div>
         </div>
       </div>
 
@@ -148,15 +159,14 @@ export const AdminReportsPage: React.FC = () => {
         <div className="panel-header">
           <div className="panel-title">
             <TrendingUp size={18} color="#A78BFA" />
-            Workspace Feature Allocation (Live State Data)
+            Workspace Feature Allocation (Live Database Data)
           </div>
           <span className="badge badge-primary">
-            {selectedRange === 'custom' ? '0 Records Available' : 'Normalized Breakdown'}
+            {selectedRange === 'all' ? 'All-Time Breakdown' : `Last ${selectedRange} Breakdown`}
           </span>
         </div>
 
-        {filteredFeatures.length === 0 ? (
-          /* Empty State when no report telemetry matches */
+        {TELEMETRY_FEATURES.length === 0 ? (
           <div
             style={{
               textAlign: 'center',
@@ -185,19 +195,19 @@ export const AdminReportsPage: React.FC = () => {
               No Reports or Telemetry Records Found
             </h3>
             <p style={{ fontSize: '13px', color: '#5F6B85', maxWidth: '400px', margin: '0 auto 16px', lineHeight: '1.5' }}>
-              No telemetry data points, latency benchmarks, or token volume records exist for the selected "{selectedRange}" reporting timeframe.
+              No telemetry data points exist for the selected "{selectedRange}" reporting timeframe.
             </p>
             <button
               className="btn btn-primary btn-sm"
-              onClick={() => setSelectedRange('7d')}
+              onClick={() => setSelectedRange('all')}
             >
               <RefreshCw size={13} />
-              <span>Reset to Active 7 Days Window</span>
+              <span>Show All-Time Data</span>
             </button>
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            {filteredFeatures.map((item, i) => (
+            {TELEMETRY_FEATURES.map((item, i) => (
               <div key={i} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
                   <span style={{ fontWeight: '600', color: '#111625' }}>{item.label}</span>

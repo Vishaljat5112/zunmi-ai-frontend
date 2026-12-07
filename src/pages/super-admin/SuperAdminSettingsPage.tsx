@@ -13,14 +13,15 @@ import {
   Power
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { apiClient } from '../../services/apiClient';
+import { apiClient, ModelInfo } from '../../services/apiClient';
 import '../../styles/dashboard.css';
 
 export const SuperAdminSettingsPage: React.FC = () => {
-  const { showToast, addAuditLog, user } = useApp();
+  const { showToast } = useApp();
 
   const [maintenanceMode, setMaintenanceMode] = useState(false);
-  const [defaultModel, setDefaultModel] = useState('gpt-4o');
+  const [defaultModel, setDefaultModel] = useState('gemma3:4b');
+  const [availableModels, setAvailableModels] = useState<ModelInfo[]>([]);
   const [searchVerificationStrict, setSearchVerificationStrict] = useState(true);
   const [chatHourlyCap, setChatHourlyCap] = useState(60);
   const [searchHourlyCap, setSearchHourlyCap] = useState(30);
@@ -28,6 +29,13 @@ export const SuperAdminSettingsPage: React.FC = () => {
   const [crmModuleEnabled, setCrmModuleEnabled] = useState(true);
 
   useEffect(() => {
+    apiClient.getModels()
+      .then((res) => {
+        if (Array.isArray(res.models) && res.models.length > 0) {
+          setAvailableModels(res.models);
+        }
+      })
+      .catch(() => {});
     apiClient.getCrmStatus()
       .then((res) => {
         if (res.success && typeof res.enabled === 'boolean') {
@@ -40,7 +48,8 @@ export const SuperAdminSettingsPage: React.FC = () => {
         const s = res.settings || {};
         if (s.maintenance_mode !== undefined) setMaintenanceMode(s.maintenance_mode === true || s.maintenance_mode === 'true');
         if (s.default_model) setDefaultModel(String(s.default_model));
-        if (s.search_verification_strict !== undefined) setSearchVerificationStrict(s.search_verification_strict === true || s.search_verification_strict === 'true');
+        const strictVal = s.strict_citation_grounding !== undefined ? s.strict_citation_grounding : s.search_verification_strict;
+        if (strictVal !== undefined) setSearchVerificationStrict(strictVal === true || strictVal === 'true');
         if (s.chat_hourly_cap !== undefined) setChatHourlyCap(Number(s.chat_hourly_cap));
         if (s.search_hourly_cap !== undefined) setSearchHourlyCap(Number(s.search_hourly_cap));
         if (s.session_timeout_minutes !== undefined) setSessionTimeoutMinutes(Number(s.session_timeout_minutes));
@@ -56,7 +65,7 @@ export const SuperAdminSettingsPage: React.FC = () => {
         apiClient.updateAdminSettings({
           maintenance_mode: maintenanceMode,
           default_model: defaultModel,
-          search_verification_strict: searchVerificationStrict,
+          strict_citation_grounding: searchVerificationStrict,
           chat_hourly_cap: chatHourlyCap,
           search_hourly_cap: searchHourlyCap,
           session_timeout_minutes: sessionTimeoutMinutes
@@ -70,7 +79,7 @@ export const SuperAdminSettingsPage: React.FC = () => {
 
   const handleResetDefaults = () => {
     setMaintenanceMode(false);
-    setDefaultModel('gpt-4o');
+    setDefaultModel(availableModels[0]?.id || 'gemma3:4b');
     setSearchVerificationStrict(true);
     setChatHourlyCap(60);
     setSearchHourlyCap(30);
@@ -174,9 +183,14 @@ export const SuperAdminSettingsPage: React.FC = () => {
                 value={defaultModel}
                 onChange={(e) => setDefaultModel(e.target.value)}
               >
-                <option value="gpt-4o">OpenAI GPT-4o (Default Production Baseline)</option>
-                <option value="claude-3-5-sonnet">Anthropic Claude 3.5 Sonnet (Extended Context)</option>
-                <option value="gpt-4o-mini">OpenAI GPT-4o Mini (Cost-Optimized Fallback)</option>
+                {defaultModel && !availableModels.some((m) => m.id === defaultModel) && (
+                  <option value={defaultModel}>{defaultModel} (Saved in DB)</option>
+                )}
+                {availableModels.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name} ({m.id})
+                  </option>
+                ))}
               </select>
               <span style={{ fontSize: '11px', color: '#5F6B85', marginTop: '4px', display: 'block' }}>
                 Determines which model pipeline handles general chat and content studio requests.

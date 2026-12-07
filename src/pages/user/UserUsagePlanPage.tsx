@@ -1,37 +1,65 @@
 import React, { useEffect, useState } from 'react';
-import { NavLink } from 'react-router-dom';
 import {
   CreditCard,
-  Zap,
   CheckCircle2,
   Database,
   Search,
   MessageSquare,
   Sparkles,
-  ArrowRight,
   ShieldCheck
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { apiClient } from '../../services/apiClient';
+import { PricingPlan } from '../../types';
 import '../../styles/dashboard.css';
 
+interface UsagePayload {
+  conversations?: { used?: number; max?: string | number; percentage?: number };
+  messages?: { count?: number; tokensUsed?: number };
+  webSearches?: { used?: number; max?: number; percentage?: number };
+  storage?: {
+    usedBytes?: number;
+    usedFormatted?: string;
+    maxFormatted?: string;
+    percentage?: number;
+    itemCount?: number;
+  };
+  planTier?: string;
+}
+
 export const UserUsagePlanPage: React.FC = () => {
-  const { conversations, libraryItems, pricingPlans, showToast } = useApp();
-  const [usage, setUsage] = useState<Record<string, unknown> | null>(null);
+  const { conversations, libraryItems, showToast } = useApp();
+  const [usage, setUsage] = useState<UsagePayload | null>(null);
   const [activeSub, setActiveSub] = useState<Record<string, unknown> | null>(null);
+  const [pricingPlans, setPricingPlans] = useState<PricingPlan[]>([]);
 
   useEffect(() => {
     let mounted = true;
     Promise.allSettled([
       apiClient.getMyUsage(),
-      apiClient.getMySubscription()
-    ]).then(([usageRes, subRes]) => {
+      apiClient.getMySubscription(),
+      apiClient.getPublicPlans()
+    ]).then(([usageRes, subRes, plansRes]) => {
       if (!mounted) return;
       if (usageRes.status === 'fulfilled' && usageRes.value.usage) {
-        setUsage(usageRes.value.usage);
+        setUsage(usageRes.value.usage as UsagePayload);
       }
       if (subRes.status === 'fulfilled' && subRes.value.subscription) {
         setActiveSub(subRes.value.subscription);
+      }
+      if (plansRes.status === 'fulfilled' && Array.isArray(plansRes.value.plans)) {
+        const mapped: PricingPlan[] = plansRes.value.plans.map((p) => ({
+          id: String(p.id),
+          name: String(p.name || ''),
+          price: String(p.price ?? '$0'),
+          billingPeriod: String(p.billingPeriod || 'per month'),
+          description: String(p.description || ''),
+          features: Array.isArray(p.features) ? (p.features as string[]) : [],
+          badge: p.badge ? String(p.badge) : undefined,
+          isCurrent: Boolean(p.isCurrent),
+          activeSubscribers: Number(p.activeSubscribers || 0)
+        }));
+        setPricingPlans(mapped);
       }
     });
     return () => {
@@ -40,12 +68,26 @@ export const UserUsagePlanPage: React.FC = () => {
   }, []);
 
   const currentPlanId = String(activeSub?.planId || activeSub?.plan_id || '');
-  const activePlan =
-    pricingPlans.find((p) => p.id === currentPlanId || p.isCurrent) || pricingPlans[1] || pricingPlans[0];
+  const activePlanName = String(
+    activeSub?.plan_name ||
+    pricingPlans.find((p) => p.id === currentPlanId || p.isCurrent)?.name ||
+    usage?.planTier ||
+    'Active Plan'
+  );
 
-  const conversationCount = Number(usage?.conversationsCount ?? usage?.totalConversations ?? conversations.length);
-  const messageOrSearchCount = Number(usage?.webSearchesCount ?? usage?.totalMessages ?? usage?.messagesCount ?? 0);
-  const libraryCount = Number(usage?.libraryItemsCount ?? libraryItems.length);
+  const conversationCount = Number(usage?.conversations?.used ?? conversations.length);
+  const conversationMax = usage?.conversations?.max ?? 'Unlimited';
+  const conversationPct = Math.min(100, Math.max(2, Number(usage?.conversations?.percentage ?? 0)));
+
+  const webSearchCount = Number(usage?.webSearches?.used ?? 0);
+  const webSearchMax = Number(usage?.webSearches?.max ?? 500);
+  const webSearchPct = Math.min(100, Math.max(2, Number(usage?.webSearches?.percentage ?? 0)));
+
+  const storageUsedFormatted = usage?.storage?.usedFormatted || `${libraryItems.length * 24} KB`;
+  const storageMaxFormatted = usage?.storage?.maxFormatted || '10 GB';
+  const storagePct = Math.min(100, Math.max(2, Number(usage?.storage?.percentage ?? 0)));
+  const libraryItemCount = Number(usage?.storage?.itemCount ?? libraryItems.length);
+  const tokensUsed = Number(usage?.messages?.tokensUsed ?? 0);
 
   const handleUpgrade = (planName: string) => {
     showToast(
@@ -71,7 +113,7 @@ export const UserUsagePlanPage: React.FC = () => {
         <div className="dashboard-header-actions">
           <div className="badge badge-success" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
             <ShieldCheck size={14} />
-            <span>Active Tier: {activePlan.name}</span>
+            <span>Active Tier: {activePlanName}</span>
           </div>
         </div>
       </div>
@@ -86,31 +128,31 @@ export const UserUsagePlanPage: React.FC = () => {
             <MessageSquare size={16} color="#6E56CF" />
           </div>
           <div style={{ fontSize: '26px', fontWeight: '900', color: '#111625', marginBottom: '4px' }}>
-            {conversationCount} / Unlimited
+            {conversationCount} / {conversationMax}
           </div>
           <div style={{ fontSize: '12px', color: '#5F6B85', marginBottom: '16px' }}>
-            Multi-turn LLM reasoning queries executed this billing period.
+            {tokensUsed.toLocaleString()} total compute tokens recorded in database.
           </div>
           <div style={{ width: '100%', height: '6px', borderRadius: '3px', background: '#E8ECF5' }}>
-            <div style={{ width: '12%', height: '100%', background: '#6E56CF', borderRadius: '3px' }} />
+            <div style={{ width: `${conversationPct}%`, height: '100%', background: '#6E56CF', borderRadius: '3px' }} />
           </div>
         </div>
 
         <div className="glass-panel">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px' }}>
             <span style={{ fontSize: '12px', fontWeight: '700', color: '#0284C7', textTransform: 'uppercase' }}>
-              Workspace Queries
+              Workspace Searches
             </span>
             <Search size={16} color="#0284C7" />
           </div>
           <div style={{ fontSize: '26px', fontWeight: '900', color: '#111625', marginBottom: '4px' }}>
-            {messageOrSearchCount} / Unlimited
+            {webSearchCount} / {webSearchMax}
           </div>
           <div style={{ fontSize: '12px', color: '#5F6B85', marginBottom: '16px' }}>
-            Real-time research briefs grounded with verified citations.
+            Real-time research queries grounded with verified citations.
           </div>
           <div style={{ width: '100%', height: '6px', borderRadius: '3px', background: '#E8ECF5' }}>
-            <div style={{ width: '8%', height: '100%', background: '#0284C7', borderRadius: '3px' }} />
+            <div style={{ width: `${webSearchPct}%`, height: '100%', background: '#0284C7', borderRadius: '3px' }} />
           </div>
         </div>
 
@@ -122,13 +164,13 @@ export const UserUsagePlanPage: React.FC = () => {
             <Database size={16} color="#059669" />
           </div>
           <div style={{ fontSize: '26px', fontWeight: '900', color: '#111625', marginBottom: '4px' }}>
-            {libraryCount * 24} KB / 10 GB
+            {storageUsedFormatted} / {storageMaxFormatted}
           </div>
           <div style={{ fontSize: '12px', color: '#5F6B85', marginBottom: '16px' }}>
-            Saved research briefs, marketing copy, and knowledge notes.
+            {libraryItemCount} saved items stored in MySQL Library Vault.
           </div>
           <div style={{ width: '100%', height: '6px', borderRadius: '3px', background: '#E8ECF5' }}>
-            <div style={{ width: '2%', height: '100%', background: '#059669', borderRadius: '3px' }} />
+            <div style={{ width: `${storagePct}%`, height: '100%', background: '#059669', borderRadius: '3px' }} />
           </div>
         </div>
       </div>
@@ -141,30 +183,32 @@ export const UserUsagePlanPage: React.FC = () => {
               <Sparkles size={18} color="#6E56CF" />
               Verified Subscription Plans
             </div>
-            <div className="panel-subtitle">Transparent pricing without hidden add-ons or billing lock-in</div>
+            <div className="panel-subtitle">Live plan catalog from database without hidden add-ons</div>
           </div>
           <span className="badge badge-primary">Monthly Billing</span>
         </div>
 
         <div className="plans-pricing-grid">
-          {pricingPlans.map((plan) => (
+          {pricingPlans.map((plan) => {
+            const isPlanCurrent = currentPlanId ? plan.id === currentPlanId : plan.isCurrent;
+            return (
             <div
               key={plan.id}
               style={{
                 padding: '22px',
                 borderRadius: 'var(--radius-xl)',
-                background: plan.isCurrent ? '#F5EFFF' : '#FAFBFD',
-                border: plan.isCurrent ? '2px solid #6E56CF' : '1px solid #E8ECF5',
+                background: isPlanCurrent ? '#F5EFFF' : '#FAFBFD',
+                border: isPlanCurrent ? '2px solid #6E56CF' : '1px solid #E8ECF5',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                boxShadow: plan.isCurrent ? '0 8px 24px rgba(110, 86, 207, 0.12)' : 'none'
+                boxShadow: isPlanCurrent ? '0 8px 24px rgba(110, 86, 207, 0.12)' : 'none'
               }}
             >
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                   <span style={{ fontSize: '16px', fontWeight: '800', color: '#111625' }}>{plan.name}</span>
-                  {plan.isCurrent && <span className="badge badge-success">Current Plan</span>}
+                  {isPlanCurrent && <span className="badge badge-success">Current Plan</span>}
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px', marginBottom: '12px' }}>
@@ -187,15 +231,16 @@ export const UserUsagePlanPage: React.FC = () => {
               </div>
 
               <button
-                className={`btn btn-sm ${plan.isCurrent ? 'btn-outline' : 'btn-primary'}`}
+                className={`btn btn-sm ${isPlanCurrent ? 'btn-outline' : 'btn-primary'}`}
                 onClick={() => handleUpgrade(plan.name)}
-                disabled={plan.isCurrent}
+                disabled={isPlanCurrent}
                 style={{ width: '100%', justifyContent: 'center' }}
               >
-                {plan.isCurrent ? 'Active Plan' : `Upgrade to ${plan.name}`}
+                {isPlanCurrent ? 'Active Plan' : `Upgrade to ${plan.name}`}
               </button>
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </div>

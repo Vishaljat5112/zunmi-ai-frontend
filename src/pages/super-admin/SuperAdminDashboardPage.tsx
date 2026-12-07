@@ -3,7 +3,6 @@ import { NavLink } from 'react-router-dom';
 import {
   Users,
   ShieldAlert,
-  Server,
   Activity,
   ArrowUpRight,
   RefreshCw,
@@ -45,8 +44,43 @@ export const SuperAdminDashboardPage: React.FC = () => {
 
   const totalUsers = Number(metrics.totalUsers ?? 0);
   const activeUsers = Number(metrics.activeUsers ?? 0);
-  const totalSubscribers = pricingPlans.reduce((acc, p) => acc + Number(p.activeSubscribers || 0), 0);
+  const suspendedUsers = Number(metrics.suspendedUsers ?? Math.max(0, totalUsers - activeUsers));
+  const guestSessions = Number(metrics.guestSessions ?? 0);
+  const usersLast30Days = Number(metrics.usersLast30Days ?? 0);
+  const userGrowthMomPercent =
+    metrics.userGrowthMomPercent !== null && metrics.userGrowthMomPercent !== undefined
+      ? Number(metrics.userGrowthMomPercent)
+      : null;
+  const avgDailySignups = Number(metrics.avgDailySignups ?? 0);
+  const paidConversionRate = Number(metrics.paidConversionRate ?? 0);
+  const monthlyGrowth = Array.isArray(metrics.monthlyGrowth)
+    ? (metrics.monthlyGrowth as Array<{ ym: string; month: string; count: number }>)
+    : [];
+  const maxGrowthCount = Math.max(...monthlyGrowth.map((m) => Number(m.count || 0)), 1);
+
   const estimatedMRR = Number(metrics.estimatedMRR ?? 0);
+  const activePaidSubscriptions = Number(metrics.activePaidSubscriptions ?? 0);
+  const totalActiveSubscriptions = Number(metrics.totalActiveSubscriptions ?? 0);
+
+  const dbConnected = Boolean(metrics.dbConnected ?? false);
+  const dbLatencyMs = Number(metrics.dbLatencyMs ?? 0);
+  const uptimeSeconds = Number(metrics.uptimeSeconds ?? 0);
+  const totalConversations = Number(metrics.totalConversations ?? 0);
+
+  const auditLogCount = Number(metrics.auditLogCount ?? 0);
+  const auditLogsLast24h = Number(metrics.auditLogsLast24h ?? 0);
+  const failedAuditLogsCount = Number(metrics.failedAuditLogsCount ?? 0);
+
+  const formatUptime = (secs: number): string => {
+    if (secs < 60) return `${secs}s`;
+    const mins = Math.floor(secs / 60);
+    if (mins < 60) return `${mins}m`;
+    const hrs = Math.floor(mins / 60);
+    const remMins = mins % 60;
+    if (hrs < 24) return `${hrs}h ${remMins}m`;
+    const days = Math.floor(hrs / 24);
+    return `${days}d ${hrs % 24}h`;
+  };
 
   const handleRunDiagnostics = async () => {
     setIsRefreshing(true);
@@ -101,12 +135,16 @@ export const SuperAdminDashboardPage: React.FC = () => {
             <div className="metric-icon-box">
               <Users size={20} />
             </div>
-            <span className="metric-badge positive">+14.2% MoM</span>
+            <span className={`metric-badge ${userGrowthMomPercent === null || userGrowthMomPercent >= 0 ? 'positive' : 'negative'}`}>
+              {userGrowthMomPercent !== null
+                ? `${userGrowthMomPercent >= 0 ? '+' : ''}${userGrowthMomPercent}% MoM`
+                : `+${usersLast30Days} (30d)`}
+            </span>
           </div>
           <div className="metric-value">{totalUsers.toLocaleString()}</div>
           <div className="metric-label">Total Registered Accounts</div>
           <div style={{ fontSize: '11px', color: '#94A3B8' }}>
-            {activeUsers.toLocaleString()} active / {Math.max(0, totalUsers - activeUsers).toLocaleString()} inactive
+            {activeUsers.toLocaleString()} active / {suspendedUsers.toLocaleString()} suspended • {guestSessions.toLocaleString()} guest sessions
           </div>
         </div>
 
@@ -115,12 +153,12 @@ export const SuperAdminDashboardPage: React.FC = () => {
             <div className="metric-icon-box" style={{ color: '#34D399', background: 'rgba(16, 185, 129, 0.12)' }}>
               <TrendingUp size={20} />
             </div>
-            <span className="metric-badge positive">Verified</span>
+            <span className="metric-badge positive">{pricingPlans.length} Plans</span>
           </div>
           <div className="metric-value">${estimatedMRR.toLocaleString()}</div>
           <div className="metric-label">Estimated MRR Run-Rate</div>
           <div style={{ fontSize: '11px', color: '#94A3B8' }}>
-            {totalSubscribers.toLocaleString()} paid subscriptions active
+            {activePaidSubscriptions.toLocaleString()} paid subscriptions active ({totalActiveSubscriptions.toLocaleString()} total)
           </div>
         </div>
 
@@ -129,12 +167,12 @@ export const SuperAdminDashboardPage: React.FC = () => {
             <div className="metric-icon-box" style={{ color: '#38BDF8', background: 'rgba(56, 189, 248, 0.12)' }}>
               <Cpu size={20} />
             </div>
-            <span className="metric-badge neutral">180ms p95</span>
+            <span className="metric-badge neutral">{dbLatencyMs}ms DB</span>
           </div>
-          <div className="metric-value">99.98%</div>
-          <div className="metric-label">Cluster Health & Uptime</div>
-          <div style={{ fontSize: '11px', color: '#34D399', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <CheckCircle2 size={12} /> All nodes operational
+          <div className="metric-value">{formatUptime(uptimeSeconds)}</div>
+          <div className="metric-label">API Uptime & DB Health</div>
+          <div style={{ fontSize: '11px', color: dbConnected ? '#34D399' : '#F87171', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <CheckCircle2 size={12} /> {dbConnected ? `MySQL Connected • ${totalConversations.toLocaleString()} chats` : 'MySQL Disconnected'}
           </div>
         </div>
 
@@ -143,12 +181,12 @@ export const SuperAdminDashboardPage: React.FC = () => {
             <div className="metric-icon-box" style={{ color: '#F87171', background: 'rgba(239, 68, 68, 0.12)' }}>
               <AlertTriangle size={20} />
             </div>
-            <span className="metric-badge neutral">Last 24h</span>
+            <span className="metric-badge neutral">{auditLogsLast24h.toLocaleString()} in 24h</span>
           </div>
-          <div className="metric-value">{auditLogs.length}</div>
+          <div className="metric-value">{auditLogCount.toLocaleString()}</div>
           <div className="metric-label">Logged Administrative Actions</div>
           <div style={{ fontSize: '11px', color: '#94A3B8' }}>
-            {auditLogs.filter((l) => l.status === 'FAILED').length} failed alerts flagged
+            {failedAuditLogsCount.toLocaleString()} failed alerts flagged
           </div>
         </div>
       </div>
@@ -163,45 +201,56 @@ export const SuperAdminDashboardPage: React.FC = () => {
                 <Activity size={18} color="#A78BFA" />
                 Verified User Growth Trajectory
               </div>
-              <div className="panel-subtitle">Monthly active users across 2026 quarters</div>
+              <div className="panel-subtitle">Monthly registered accounts (last 6 months)</div>
             </div>
-            <span className="badge badge-primary">Q3-Q4 2026</span>
+            <span className="badge badge-primary">
+              {monthlyGrowth.length > 0
+                ? `${monthlyGrowth[0].month}–${monthlyGrowth[monthlyGrowth.length - 1].month}`
+                : 'Live DB'}
+            </span>
           </div>
 
-          {/* Clean CSS-based SVG Growth Visualization */}
+          {/* Real DB Monthly Registration Growth Chart */}
           <div style={{ padding: '16px 0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '140px', gap: '12px', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-              {[
-                { month: 'Jun', count: '640', height: '35%' },
-                { month: 'Jul', count: '820', height: '45%' },
-                { month: 'Aug', count: '1,050', height: '58%' },
-                { month: 'Sep', count: '1,280', height: '72%' },
-                { month: 'Oct', count: '1,424', height: '90%', active: true }
-              ].map((bar) => (
-                <div key={bar.month} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: '8px' }}>
-                  <span style={{ fontSize: '11px', fontWeight: '700', color: bar.active ? '#6E56CF' : '#8C97B0' }}>{bar.count}</span>
-                  <div
-                    style={{
-                      width: '100%',
-                      maxWidth: '48px',
-                      height: bar.height,
-                      borderRadius: '6px 6px 0 0',
-                      background: bar.active
-                        ? 'linear-gradient(180deg, #A78BFA 0%, #6E56CF 100%)'
-                        : '#E8ECF5',
-                      border: bar.active ? '1px solid rgba(110, 86, 207, 0.4)' : '1px solid #E2E8F0',
-                      boxShadow: bar.active ? '0 0 16px rgba(110, 86, 207, 0.25)' : 'none',
-                      transition: 'height 0.4s ease'
-                    }}
-                  />
-                  <span style={{ fontSize: '11px', color: '#5F6B85' }}>{bar.month}</span>
+              {monthlyGrowth.length === 0 ? (
+                <div style={{ width: '100%', textAlign: 'center', fontSize: '12px', color: '#8C97B0', alignSelf: 'center' }}>
+                  No registration history available yet.
                 </div>
-              ))}
+              ) : (
+                monthlyGrowth.map((bar, idx) => {
+                  const countNum = Number(bar.count || 0);
+                  const isLatest = idx === monthlyGrowth.length - 1;
+                  const barHeight = countNum === 0 ? '4px' : `${Math.max(12, Math.round((countNum / maxGrowthCount) * 100))}%`;
+                  return (
+                    <div key={bar.ym || bar.month} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: '8px' }}>
+                      <span style={{ fontSize: '11px', fontWeight: '700', color: isLatest ? '#6E56CF' : '#8C97B0' }}>
+                        {countNum.toLocaleString()}
+                      </span>
+                      <div
+                        style={{
+                          width: '100%',
+                          maxWidth: '48px',
+                          height: barHeight,
+                          borderRadius: '6px 6px 0 0',
+                          background: isLatest
+                            ? 'linear-gradient(180deg, #A78BFA 0%, #6E56CF 100%)'
+                            : '#E8ECF5',
+                          border: isLatest ? '1px solid rgba(110, 86, 207, 0.4)' : '1px solid #E2E8F0',
+                          boxShadow: isLatest ? '0 0 16px rgba(110, 86, 207, 0.25)' : 'none',
+                          transition: 'height 0.4s ease'
+                        }}
+                      />
+                      <span style={{ fontSize: '11px', color: '#5F6B85' }}>{bar.month}</span>
+                    </div>
+                  );
+                })
+              )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#94A3B8' }}>
-              <span>Average Daily Signups: <strong>+18 accounts</strong></span>
-              <span>Conversion to Paid Tier: <strong>26.9%</strong></span>
+              <span>Average Daily Signups (30d): <strong>+{avgDailySignups} accounts</strong></span>
+              <span>Conversion to Paid Tier: <strong>{paidConversionRate}%</strong></span>
             </div>
           </div>
         </div>
@@ -222,7 +271,12 @@ export const SuperAdminDashboardPage: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-            {auditLogs.slice(0, 4).map((log, idx) => {
+            {auditLogs.length === 0 ? (
+              <div style={{ padding: '24px 12px', textAlign: 'center', fontSize: '12px', color: '#8C97B0' }}>
+                No audit trail records found in database.
+              </div>
+            ) : (
+              auditLogs.slice(0, 4).map((log, idx) => {
               const logStatus = String(log.status || 'SUCCESS');
               const logAction = String(log.action || 'SYSTEM_EVENT');
               const logActor = String(log.actor || 'System');
@@ -267,38 +321,8 @@ export const SuperAdminDashboardPage: React.FC = () => {
                 </div>
               </div>
               );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Global Platform Architecture Status */}
-      <div className="glass-panel">
-        <div className="panel-header">
-          <div className="panel-title">
-            <Server size={18} color="#0284C7" />
-            Core Infrastructure Nodes & Routing
-          </div>
-          <span className="badge badge-success">Production Healthy</span>
-        </div>
-
-        <div className="cards-grid-3">
-          <div style={{ padding: '14px', borderRadius: '12px', background: '#FAFBFD', border: '1px solid #E8ECF5' }}>
-            <div style={{ fontSize: '12px', color: '#5F6B85', marginBottom: '4px' }}>AI Primary Inference Engine</div>
-            <div style={{ fontSize: '14px', fontWeight: '700', color: '#111625' }}>OpenAI GPT-4o Gateway</div>
-            <div style={{ fontSize: '11px', color: '#059669', marginTop: '6px' }}>● 100% Traffic Routed • 240ms latency</div>
-          </div>
-
-          <div style={{ padding: '14px', borderRadius: '12px', background: '#FAFBFD', border: '1px solid #E8ECF5' }}>
-            <div style={{ fontSize: '12px', color: '#5F6B85', marginBottom: '4px' }}>Web Search Grounding Engine</div>
-            <div style={{ fontSize: '14px', fontWeight: '700', color: '#111625' }}>Tavily API Cluster</div>
-            <div style={{ fontSize: '11px', color: '#059669', marginTop: '6px' }}>● Citation Extraction Active • 180ms</div>
-          </div>
-
-          <div style={{ padding: '14px', borderRadius: '12px', background: '#FAFBFD', border: '1px solid #E8ECF5' }}>
-            <div style={{ fontSize: '12px', color: '#5F6B85', marginBottom: '4px' }}>Persistent Data Layer</div>
-            <div style={{ fontSize: '14px', fontWeight: '700', color: '#111625' }}>PostgreSQL + AWS S3 Storage</div>
-            <div style={{ fontSize: '11px', color: '#059669', marginTop: '6px' }}>● Backups Hourly • Zero Loss</div>
+              })
+            )}
           </div>
         </div>
       </div>

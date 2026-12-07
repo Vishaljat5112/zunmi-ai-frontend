@@ -1,30 +1,36 @@
 import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
-  ShieldCheck,
   CheckCircle2,
-  XCircle,
   Clock,
   Search,
   MessageSquare,
-  Eye,
-  AlertCircle
+  AlertCircle,
+  X,
+  Send
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { apiClient } from '../../services/apiClient';
 import { CreatorSubmission } from '../../types';
 import '../../styles/dashboard.css';
 
+interface AdminCreatorSubmissionItem extends CreatorSubmission {
+  creatorName?: string;
+  creatorEmail?: string;
+}
+
 export const AdminCreatorManagementPage: React.FC = () => {
   const { showToast } = useApp();
-  const [creatorSubmissions, setCreatorSubmissions] = useState<CreatorSubmission[]>([]);
+  const [creatorSubmissions, setCreatorSubmissions] = useState<AdminCreatorSubmissionItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSub, setSelectedSub] = useState<CreatorSubmission | null>(null);
+  const [selectedSub, setSelectedSub] = useState<AdminCreatorSubmissionItem | null>(null);
+  const [feedbackDraft, setFeedbackDraft] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     apiClient.getAdminCreatorSubmissions()
       .then((res) => {
-        const mapped = (res.submissions || []).map((s) => ({
+        const mapped: AdminCreatorSubmissionItem[] = (res.submissions || []).map((s) => ({
           id: String(s.id),
           title: String(s.title || ''),
           type: String(s.type || 'Template'),
@@ -32,7 +38,9 @@ export const AdminCreatorManagementPage: React.FC = () => {
           status: (String(s.status || 'IN_REVIEW') as CreatorSubmission['status']),
           submittedAt: String(s.submitted_at || s.submittedAt || new Date().toISOString()),
           downloads: Number(s.downloads || 0),
-          feedback: s.feedback ? String(s.feedback) : undefined
+          feedback: s.feedback ? String(s.feedback) : undefined,
+          creatorName: s.creator_name ? String(s.creator_name) : undefined,
+          creatorEmail: s.creator_email ? String(s.creator_email) : undefined
         }));
         setCreatorSubmissions(mapped);
       })
@@ -41,20 +49,60 @@ export const AdminCreatorManagementPage: React.FC = () => {
 
   const filtered = creatorSubmissions.filter((s) =>
     s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    s.category.toLowerCase().includes(searchQuery.toLowerCase())
+    s.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (s.creatorName || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleStatusChange = async (id: string, status: string) => {
-    if (status !== 'APPROVED' && status !== 'REJECTED') return;
+  const handleStatusChange = async (
+    id: string,
+    status: 'APPROVED' | 'CHANGES_REQUESTED',
+    feedback?: string
+  ) => {
+    setIsSaving(true);
     try {
-      await apiClient.reviewAdminCreatorSubmission(id, status);
+      const res = await apiClient.reviewAdminCreatorSubmission(id, status, feedback);
+      const nextStatus = (res.status || status) as CreatorSubmission['status'];
+      const nextFeedback = res.feedback !== undefined ? res.feedback : feedback;
       setCreatorSubmissions((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, status: (status === 'REJECTED' ? 'CHANGES_REQUESTED' : status) as CreatorSubmission['status'] } : s))
+        prev.map((s) =>
+          s.id === id
+            ? {
+                ...s,
+                status: nextStatus,
+                feedback: nextFeedback !== undefined ? nextFeedback : s.feedback
+              }
+            : s
+        )
       );
-      showToast(`Submission ${status.toLowerCase()} in MySQL`, 'success');
+      showToast(
+        nextStatus === 'APPROVED'
+          ? 'Submission approved in MySQL'
+          : 'Changes requested & saved in MySQL',
+        'success'
+      );
+      setSelectedSub(null);
+      setFeedbackDraft('');
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'Failed to update submission.', 'error');
+    } finally {
+      setIsSaving(false);
     }
+  };
+
+  const openChangesModal = (sub: AdminCreatorSubmissionItem) => {
+    setSelectedSub(sub);
+    setFeedbackDraft(sub.feedback || '');
+  };
+
+  const handleSubmitChangesRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSub) return;
+    const trimmed = feedbackDraft.trim();
+    if (!trimmed) {
+      showToast('Please enter review feedback for the creator.', 'warning');
+      return;
+    }
+    await handleStatusChange(selectedSub.id, 'CHANGES_REQUESTED', trimmed);
   };
 
   return (
@@ -107,78 +155,132 @@ export const AdminCreatorManagementPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((sub) => (
-                <tr key={sub.id}>
-                  <td>
-                    <div style={{ fontWeight: '700', color: '#111625' }}>{sub.title}</div>
-                    {sub.feedback && (
-                      <div style={{ fontSize: '11px', color: '#FBBF24', marginTop: '2px' }}>
-                        Feedback: {sub.feedback}
-                      </div>
-                    )}
-                  </td>
-
-                  <td>
-                    <span className="badge badge-neutral" style={{ fontSize: '11px' }}>
-                      {sub.type}
-                    </span>
-                  </td>
-
-                  <td>{sub.category}</td>
-
-                  <td>{new Date(sub.submittedAt).toLocaleDateString()}</td>
-
-                  <td>
-                    <span
-                      className={`status-chip ${
-                        sub.status === 'APPROVED'
-                          ? 'success'
-                          : sub.status === 'IN_REVIEW'
-                          ? 'warning'
-                          : 'danger'
-                      }`}
-                    >
-                      {sub.status === 'APPROVED' ? (
-                        <CheckCircle2 size={12} />
-                      ) : sub.status === 'IN_REVIEW' ? (
-                        <Clock size={12} />
-                      ) : (
-                        <AlertCircle size={12} />
-                      )}
-                      {sub.status.replace('_', ' ')}
-                    </span>
-                  </td>
-
-                  <td style={{ textAlign: 'right' }}>
-                    <div style={{ display: 'inline-flex', gap: '6px' }}>
-                      <button
-                        className="btn btn-sm btn-secondary"
-                        onClick={() => handleStatusChange(sub.id, 'APPROVED')}
-                        disabled={sub.status === 'APPROVED'}
-                        title="Approve Submission"
-                        style={{ padding: '4px 8px', fontSize: '11px' }}
-                      >
-                        <CheckCircle2 size={12} />
-                        <span>Approve</span>
-                      </button>
-
-                      <button
-                        className="btn btn-sm btn-outline"
-                        onClick={() => handleStatusChange(sub.id, 'CHANGES_REQUESTED')}
-                        title="Request Changes"
-                        style={{ padding: '4px 8px', fontSize: '11px' }}
-                      >
-                        <MessageSquare size={12} />
-                        <span>Changes</span>
-                      </button>
-                    </div>
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6} style={{ textAlign: 'center', padding: '48px', color: '#94A3B8' }}>
+                    No creator submissions found in database.
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filtered.map((sub) => (
+                  <tr key={sub.id}>
+                    <td>
+                      <div style={{ fontWeight: '700', color: '#111625' }}>{sub.title}</div>
+                      {sub.creatorName && (
+                        <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
+                          By {sub.creatorName} {sub.creatorEmail ? `(${sub.creatorEmail})` : ''}
+                        </div>
+                      )}
+                      {sub.feedback && (
+                        <div style={{ fontSize: '11px', color: '#D97706', marginTop: '2px' }}>
+                          Feedback: {sub.feedback}
+                        </div>
+                      )}
+                    </td>
+
+                    <td>
+                      <span className="badge badge-neutral" style={{ fontSize: '11px' }}>
+                        {sub.type}
+                      </span>
+                    </td>
+
+                    <td>{sub.category}</td>
+
+                    <td>{new Date(sub.submittedAt).toLocaleDateString()}</td>
+
+                    <td>
+                      <span
+                        className={`status-chip ${
+                          sub.status === 'APPROVED'
+                            ? 'success'
+                            : sub.status === 'IN_REVIEW'
+                            ? 'warning'
+                            : 'danger'
+                        }`}
+                      >
+                        {sub.status === 'APPROVED' ? (
+                          <CheckCircle2 size={12} />
+                        ) : sub.status === 'IN_REVIEW' ? (
+                          <Clock size={12} />
+                        ) : (
+                          <AlertCircle size={12} />
+                        )}
+                        {sub.status.replace('_', ' ')}
+                      </span>
+                    </td>
+
+                    <td style={{ textAlign: 'right' }}>
+                      <div style={{ display: 'inline-flex', gap: '6px' }}>
+                        <button
+                          className="btn btn-sm btn-secondary"
+                          onClick={() => handleStatusChange(sub.id, 'APPROVED', 'Approved by Admin team for quality standards.')}
+                          disabled={sub.status === 'APPROVED' || isSaving}
+                          title="Approve Submission"
+                          style={{ padding: '4px 8px', fontSize: '11px' }}
+                        >
+                          <CheckCircle2 size={12} />
+                          <span>Approve</span>
+                        </button>
+
+                        <button
+                          className="btn btn-sm btn-outline"
+                          onClick={() => openChangesModal(sub)}
+                          disabled={isSaving}
+                          title="Request Changes"
+                          style={{ padding: '4px 8px', fontSize: '11px' }}
+                        >
+                          <MessageSquare size={12} />
+                          <span>Changes</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
       </div>
+
+      {/* Request Changes Modal */}
+      {selectedSub && (
+        <div className="modal-overlay" onClick={() => setSelectedSub(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div className="modal-title">Request Changes: {selectedSub.title}</div>
+              <button className="btn-ghost" onClick={() => setSelectedSub(null)}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitChangesRequest} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#111625', marginBottom: '6px' }}>
+                  Editorial Review Feedback (Saved in MySQL)
+                </label>
+                <textarea
+                  className="input-field"
+                  rows={4}
+                  placeholder="Describe the changes required before approval..."
+                  value={feedbackDraft}
+                  onChange={(e) => setFeedbackDraft(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedSub(null)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary btn-sm" disabled={isSaving}>
+                  <Send size={13} />
+                  <span>{isSaving ? 'Saving...' : 'Submit Changes Request'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
