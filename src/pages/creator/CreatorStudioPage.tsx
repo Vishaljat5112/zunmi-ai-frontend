@@ -444,8 +444,13 @@ export const CreatorStudioPage: React.FC = () => {
   const [creatorPayouts, setCreatorPayouts] = useState<Array<Record<string, unknown>>>([]);
   const [isRequestingPayout, setIsRequestingPayout] = useState(false);
 
+  const safeAmount = (value: unknown) => {
+    const n = Number(value ?? 0);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
+  };
+
   const formatUsd = (value: number) =>
-    Number(value || 0).toLocaleString('en-US', {
+    safeAmount(value).toLocaleString('en-US', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -457,14 +462,14 @@ export const CreatorStudioPage: React.FC = () => {
     ]);
     if (earningsRes?.earnings) {
       setCreatorEarnings({
-        totalEarnings: Number(earningsRes.earnings.totalEarnings ?? 0),
-        pendingBalance: Number(earningsRes.earnings.pendingBalance ?? 0),
-        availableBalance: Number(earningsRes.earnings.availableBalance ?? 0),
-        paidEarnings: Number(earningsRes.earnings.paidEarnings ?? 0),
-        pendingPayouts: Number(earningsRes.earnings.pendingPayouts ?? 0),
-        totalTransactions: Number(earningsRes.earnings.totalTransactions ?? 0),
+        totalEarnings: safeAmount(earningsRes.earnings.totalEarnings),
+        pendingBalance: safeAmount(earningsRes.earnings.pendingBalance),
+        availableBalance: safeAmount(earningsRes.earnings.availableBalance),
+        paidEarnings: safeAmount(earningsRes.earnings.paidEarnings),
+        pendingPayouts: safeAmount(earningsRes.earnings.pendingPayouts),
+        totalTransactions: Math.max(0, Math.floor(safeAmount(earningsRes.earnings.totalTransactions))),
         currency: String(earningsRes.earnings.currency || 'USD'),
-        creatorSplitPercentage: Number(earningsRes.earnings.creatorSplitPercentage ?? 60),
+        creatorSplitPercentage: safeAmount(earningsRes.earnings.creatorSplitPercentage) || 60,
         payoutSchedule: String(earningsRes.earnings.payoutSchedule || 'Monthly on 1st'),
       });
     }
@@ -903,7 +908,7 @@ export const CreatorStudioPage: React.FC = () => {
             { key: 'Upload Content', label: 'Publish New Blueprint' },
             { key: 'My Submissions', label: 'Submission Reviews' },
             { key: 'Creator Profile', label: 'Creator Tier & Progression' },
-            { key: 'Earnings & Payouts', label: '💰 Wallet & Payouts ($3,420)' }
+            { key: 'Earnings & Payouts', label: `💰 Wallet & Payouts ($${formatUsd(creatorEarnings.availableBalance)})` }
           ].map((tab) => (
             <button
               key={tab.key}
