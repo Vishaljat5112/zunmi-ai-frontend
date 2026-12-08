@@ -582,8 +582,8 @@ export const ZunmeAdsPage: React.FC = () => {
   const avgCtr = totalImpressions > 0 ? ((totalClicks / totalImpressions) * 100).toFixed(2) : '0.00';
   const avgCvr = totalClicks > 0 ? ((totalConversions / totalClicks) * 100).toFixed(2) : '0.00';
   const blendedRoas =
-    totalSpend > 0 ? (campaigns.reduce((acc, c) => acc + c.spent * c.roas, 0) / totalSpend).toFixed(1) : '4.2';
-  const avgCpa = totalConversions > 0 ? (totalSpend / totalConversions).toFixed(2) : '2.14';
+    totalSpend > 0 ? (campaigns.reduce((acc, c) => acc + c.spent * c.roas, 0) / totalSpend).toFixed(1) : '0.0';
+  const avgCpa = totalConversions > 0 ? (totalSpend / totalConversions).toFixed(2) : '0.00';
 
   return (
     <div className="dashboard-page-container">

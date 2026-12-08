@@ -2039,10 +2039,41 @@ class ApiClient {
     return this.request('/integration/list', { method: 'GET' });
   }
 
+  public async updateIntegration(
+    softwareId: string,
+    updates: Record<string, unknown>
+  ): Promise<{ success: boolean; integration?: Record<string, unknown> }> {
+    return this.request(`/integration/${encodeURIComponent(softwareId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(updates)
+    });
+  }
+
+  public async testIntegration(
+    softwareId: string
+  ): Promise<{ success: boolean; status?: string; latencyMs?: number; message?: string; error?: string }> {
+    return this.request(`/integration/${encodeURIComponent(softwareId)}/test`, {
+      method: 'POST'
+    });
+  }
+
   // --- Admin & Super Admin Governance Endpoints ---
 
   public async getAdminMetrics(): Promise<{ success: boolean; metrics: Record<string, unknown> }> {
     return this.request('/admin/metrics', { method: 'GET' });
+  }
+
+  public async getAdminSeoOverview(): Promise<{
+    success: boolean;
+    metrics: {
+      totalProjects: number;
+      totalKeywords: number;
+      avgDifficulty: number;
+      publishedKeywords: number;
+    };
+    keywords: Array<Record<string, unknown>>;
+  }> {
+    return this.request('/admin/seo/overview', { method: 'GET' });
   }
 
   public async getAdminUsers(): Promise<{ success: boolean; users: Array<Record<string, unknown>> }> {

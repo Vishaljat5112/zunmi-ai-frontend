@@ -16,7 +16,6 @@ export const AdminDashboardPage: React.FC = () => {
   const [metrics, setMetrics] = useState<Record<string, unknown>>({});
   const [adminUsers, setAdminUsers] = useState<Array<{ status?: string; role?: string }>>([]);
   const [creatorSubmissions, setCreatorSubmissions] = useState<Array<{ id?: string; title?: string; category?: string; status?: string }>>([]);
-  const [libraryItems, setLibraryItems] = useState<Array<Record<string, unknown>>>([]);
   const [warehouseAssets, setWarehouseAssets] = useState<Array<{ id?: string; title?: string; creatorName?: string; category?: string; moderationStatus?: string }>>([]);
   const [integrations, setIntegrations] = useState<Array<{ integration_status?: string; status?: string }>>([]);
   const [supportTickets, setSupportTickets] = useState<Array<{ id?: string; subject?: string; user_name?: string; category?: string; status?: string }>>([]);
@@ -27,7 +26,6 @@ export const AdminDashboardPage: React.FC = () => {
       apiClient.getAdminMetrics().then((r) => setMetrics(r.metrics || {})),
       apiClient.getAdminUsers().then((r) => setAdminUsers((r.users || []) as typeof adminUsers)),
       apiClient.getAdminCreatorSubmissions().then((r) => setCreatorSubmissions((r.submissions || []) as typeof creatorSubmissions)),
-      apiClient.getLibraryItems().then((items) => setLibraryItems(items as unknown as typeof libraryItems)),
       apiClient.getWarehouseTemplates().then((r) => setWarehouseAssets((r.templates || []) as typeof warehouseAssets)),
       apiClient.getIntegrationsList().then((r) => setIntegrations((r.integrations || []) as typeof integrations)),
       apiClient.getAdminSupportTickets().then((r) => setSupportTickets((r.tickets || []) as typeof supportTickets)),
@@ -52,6 +50,7 @@ export const AdminDashboardPage: React.FC = () => {
   const maxGrowthCount = Math.max(...monthlyGrowth.map((m) => Number(m.count || 0)), 1);
   const totalMessages = Number(metrics.totalMessages ?? 0);
   const totalSearches = Number(metrics.totalSearches ?? 0);
+  const totalLibraryItemsCount = Number(metrics.totalLibraryItems ?? 0);
   const dbLatencyMs = Number(metrics.dbLatencyMs ?? 0);
 
   const pendingTasks: Array<{ id: string; title: string; subtitle: string; to: string; cta: string }> = [
@@ -128,10 +127,10 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
             <span className="metric-badge neutral">Indexed</span>
           </div>
-          <div className="metric-value">{warehouseAssets.length + libraryItems.length}</div>
+          <div className="metric-value">{warehouseAssets.length + totalLibraryItemsCount}</div>
           <div className="metric-label">Total Platform Content Assets</div>
           <div style={{ fontSize: '11px', color: '#94A3B8' }}>
-            {warehouseAssets.length} public assets • {libraryItems.length} saved in library
+            {warehouseAssets.length} public assets • {totalLibraryItemsCount} saved in library
           </div>
         </div>
 

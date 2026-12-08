@@ -453,17 +453,7 @@ export const BusinessWorkspacePage: React.FC = () => {
     try {
       const res = await apiClient.getCrmProjects();
       if (res.success && Array.isArray(res.projects)) {
-        const withTasks = await Promise.all(
-          res.projects.map(async (p) => {
-            try {
-              const full = await apiClient.getCrmProjectById(p.id);
-              return full.project || p;
-            } catch {
-              return p;
-            }
-          })
-        );
-        setRealProjects(withTasks);
+        setRealProjects(res.projects);
       }
     } catch (err: any) {
       console.warn('[BusinessWorkspacePage] fetchProjects warning:', err.message);
