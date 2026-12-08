@@ -1,22 +1,41 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   FileText,
   Search,
-  Filter,
   Download,
-  ShieldAlert,
   Clock,
   Eye,
   X,
   AlertTriangle,
   CheckCircle2,
   XCircle,
-  RefreshCw
+  RefreshCw,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { apiClient } from '../../services/apiClient';
 import { AuditLogEntry } from '../../types';
 import '../../styles/dashboard.css';
+
+function formatAuditDetails(details: AuditLogEntry['details']): string {
+  if (details === null || details === undefined || details === '') {
+    return 'No additional details recorded.';
+  }
+  if (typeof details === 'string') {
+    try {
+      const parsed = JSON.parse(details);
+      return JSON.stringify(parsed, null, 2);
+    } catch {
+      return details;
+    }
+  }
+  try {
+    return JSON.stringify(details, null, 2);
+  } catch {
+    return String(details);
+  }
+}
 
 export const SuperAdminAuditLogsPage: React.FC = () => {
   const { showToast } = useApp();
@@ -25,34 +44,81 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'SUCCESS' | 'WARNING' | 'FAILED'>('ALL');
   const [selectedLog, setSelectedLog] = useState<AuditLogEntry | null>(null);
 
-  useEffect(() => {
-    apiClient.getAdminAuditLogs()
-      .then((res) => setAuditLogs((res.auditLogs || []) as unknown as AuditLogEntry[]))
-      .catch((err: unknown) => {
-        showToast(err instanceof Error ? err.message : 'Failed to load audit logs.', 'error');
-      });
-  }, [showToast]);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(50);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const requestSeqRef = useRef(0);
+  const showToastRef = useRef(showToast);
+  showToastRef.current = showToast;
 
-  const filteredLogs = auditLogs.filter((log) => {
-    const matchesQuery =
-      log.actor.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.action.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.resource.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      log.ipAddress.includes(searchQuery);
-    const matchesStatus = statusFilter === 'ALL' || log.status === statusFilter;
-    return matchesQuery && matchesStatus;
-  });
+  const fetchAuditLogs = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const res = await apiClient.getAdminAuditLogs({
+        page,
+        limit,
+        search: searchQuery,
+        status: statusFilter
+      });
+      if (seq !== requestSeqRef.current) return;
+      const rows = (res.auditLogs || []) as unknown as AuditLogEntry[];
+      setAuditLogs(rows);
+      if (res.pagination) {
+        setTotal(Number(res.pagination.total ?? rows.length));
+        setTotalPages(Number(res.pagination.totalPages ?? 0));
+      } else {
+        setTotal(rows.length);
+        setTotalPages(rows.length > 0 ? 1 : 0);
+      }
+    } catch (err: unknown) {
+      if (seq !== requestSeqRef.current) return;
+      const msg = err instanceof Error ? err.message : 'Failed to load audit logs.';
+      setErrorMessage(msg);
+      showToastRef.current(msg, 'error');
+    } finally {
+      if (seq === requestSeqRef.current) {
+        setIsLoading(false);
+      }
+    }
+  }, [page, limit, searchQuery, statusFilter]);
+
+  useEffect(() => {
+    fetchAuditLogs();
+  }, [fetchAuditLogs]);
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    setPage(1);
+  };
+
+  const handleStatusChange = (status: 'ALL' | 'SUCCESS' | 'WARNING' | 'FAILED') => {
+    setStatusFilter(status);
+    setPage(1);
+  };
+
+  const handleLimitChange = (newLimit: number) => {
+    setLimit(newLimit);
+    setPage(1);
+  };
 
   const handleExportLogs = () => {
-    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(filteredLogs, null, 2));
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(auditLogs, null, 2));
     const downloadAnchor = document.createElement('a');
     downloadAnchor.setAttribute('href', dataStr);
-    downloadAnchor.setAttribute('download', `zunme_audit_logs_${new Date().toISOString().slice(0, 10)}.json`);
+    downloadAnchor.setAttribute('download', `zunme_audit_logs_page_${page}_${new Date().toISOString().slice(0, 10)}.json`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
-    showToast('Exported audit logs to JSON report', 'success');
+    showToast('Exported current page audit logs to JSON report', 'success');
   };
+
+  const rangeStart = total === 0 ? 0 : (page - 1) * limit + 1;
+  const rangeEnd = Math.min(page * limit, total);
 
   return (
     <div className="dashboard-page-container">
@@ -68,8 +134,17 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="dashboard-header-actions">
-          <button className="btn btn-outline btn-sm" onClick={handleExportLogs}>
+        <div className="dashboard-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={fetchAuditLogs}
+            disabled={isLoading}
+          >
+            <RefreshCw size={14} className={isLoading ? 'animate-spin' : ''} />
+            <span>{isLoading ? 'Loading...' : 'Refresh'}</span>
+          </button>
+          <button type="button" className="btn btn-outline btn-sm" onClick={handleExportLogs} disabled={auditLogs.length === 0}>
             <Download size={14} />
             <span>Export Compliance Report</span>
           </button>
@@ -86,7 +161,7 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
               className="input-field"
               placeholder="Search by actor, action name, resource or IP..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => handleSearchChange(e.target.value)}
             />
           </div>
 
@@ -97,8 +172,9 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
             {(['ALL', 'SUCCESS', 'WARNING', 'FAILED'] as const).map((s) => (
               <button
                 key={s}
+                type="button"
                 className={`filter-pill ${statusFilter === s ? 'active' : ''}`}
-                onClick={() => setStatusFilter(s)}
+                onClick={() => handleStatusChange(s)}
               >
                 {s === 'ALL' ? 'All Severities' : s}
               </button>
@@ -107,6 +183,29 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Error Banner */}
+      {errorMessage && (
+        <div
+          role="alert"
+          className="glass-panel"
+          style={{
+            padding: '12px 16px',
+            borderColor: 'rgba(239, 68, 68, 0.35)',
+            background: 'rgba(239, 68, 68, 0.08)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            flexWrap: 'wrap'
+          }}
+        >
+          <span style={{ color: '#DC2626', fontSize: '13px', fontWeight: '600' }}>{errorMessage}</span>
+          <button type="button" className="btn btn-outline btn-sm" onClick={fetchAuditLogs} disabled={isLoading}>
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Audit Log Table */}
       <div className="glass-panel" style={{ padding: 0, overflow: 'hidden' }}>
         <div className="table-responsive">
@@ -114,7 +213,7 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
             <thead>
               <tr>
                 <th>Timestamp</th>
-                <th>Actor & Role</th>
+                <th>Actor &amp; Role</th>
                 <th>Action Performed</th>
                 <th>Resource / Target</th>
                 <th>Origin IP</th>
@@ -123,15 +222,21 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredLogs.length === 0 ? (
+              {isLoading && auditLogs.length === 0 ? (
+                <tr>
+                  <td colSpan={7} style={{ textAlign: 'center', padding: '48px', color: '#94A3B8' }}>
+                    Loading administrative audit logs...
+                  </td>
+                </tr>
+              ) : auditLogs.length === 0 ? (
                 <tr>
                   <td colSpan={7} style={{ textAlign: 'center', padding: '48px', color: '#94A3B8' }}>
                     No administrative audit logs match your search criteria.
                   </td>
                 </tr>
               ) : (
-                filteredLogs.map((log) => (
-                  <tr key={log.id}>
+                auditLogs.map((log) => (
+                  <tr key={log.id} style={{ opacity: isLoading ? 0.6 : 1 }}>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94A3B8', fontSize: '12px' }}>
                         <Clock size={13} />
@@ -141,6 +246,7 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
 
                     <td>
                       <div style={{ fontWeight: '700', color: '#111625' }}>{log.actor}</div>
+                      <div style={{ fontSize: '11px', color: '#6E56CF' }}>{log.role || 'Unresolved'}</div>
                     </td>
 
                     <td>
@@ -171,24 +277,31 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
                     </td>
 
                     <td>
-                      <span
-                        className={`status-chip ${
-                          log.status === 'SUCCESS' ? 'success' : log.status === 'WARNING' ? 'warning' : 'danger'
-                        }`}
-                      >
-                        {log.status === 'SUCCESS' ? (
-                          <CheckCircle2 size={12} />
-                        ) : log.status === 'WARNING' ? (
-                          <AlertTriangle size={12} />
-                        ) : (
-                          <XCircle size={12} />
-                        )}
-                        {log.status}
-                      </span>
+                      {log.status ? (
+                        <span
+                          className={`status-chip ${
+                            log.status === 'SUCCESS' ? 'success' : log.status === 'WARNING' ? 'warning' : 'danger'
+                          }`}
+                        >
+                          {log.status === 'SUCCESS' ? (
+                            <CheckCircle2 size={12} />
+                          ) : log.status === 'WARNING' ? (
+                            <AlertTriangle size={12} />
+                          ) : (
+                            <XCircle size={12} />
+                          )}
+                          {log.status}
+                        </span>
+                      ) : (
+                        <span className="status-chip" style={{ color: '#64748B', background: '#F1F5F9' }}>
+                          N/A
+                        </span>
+                      )}
                     </td>
 
                     <td style={{ textAlign: 'right' }}>
                       <button
+                        type="button"
                         className="btn btn-outline btn-sm"
                         onClick={() => setSelectedLog(log)}
                         title="View raw entry details"
@@ -203,6 +316,66 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Footer */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '12px 16px',
+            borderTop: '1px solid #E8ECF5',
+            gap: '12px',
+            flexWrap: 'wrap'
+          }}
+        >
+          <div style={{ fontSize: '12px', color: '#5F6B85' }}>
+            {total === 0 ? '0 records' : `Showing ${rangeStart}–${rangeEnd} of ${total} records`}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#5F6B85' }}>
+              <span>Rows:</span>
+              <select
+                aria-label="Audit logs per page"
+                className="input-field"
+                value={limit}
+                disabled={isLoading}
+                onChange={(e) => handleLimitChange(Number(e.target.value))}
+                style={{ padding: '4px 8px', fontSize: '12px', height: '30px', width: 'auto' }}
+              >
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </label>
+
+            <span style={{ fontSize: '12px', color: '#111625', fontWeight: '600' }}>
+              Page {page} of {Math.max(1, totalPages)}
+            </span>
+
+            <div style={{ display: 'inline-flex', gap: '6px' }}>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={isLoading || page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft size={14} />
+                <span>Previous</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={isLoading || totalPages === 0 || page >= totalPages}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                <span>Next</span>
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Inspect Detail Modal */}
@@ -211,7 +384,7 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div className="modal-title">Audit Record: {selectedLog.id}</div>
-              <button className="btn-ghost" onClick={() => setSelectedLog(null)}>
+              <button type="button" className="btn-ghost" onClick={() => setSelectedLog(null)} aria-label="Close audit detail modal">
                 <X size={18} />
               </button>
             </div>
@@ -220,14 +393,16 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
                 <div style={{ padding: '12px', background: '#FAFBFD', borderRadius: '8px', border: '1px solid #E8ECF5' }}>
                   <div style={{ fontSize: '11px', color: '#5F6B85' }}>Executing Actor</div>
-                  <div style={{ fontSize: '14px', fontWeight: '700', color: '#111625', marginTop: '2px' }}>{selectedLog.actor}</div>
-                  <div style={{ fontSize: '11px', color: '#6E56CF' }}>Role: {selectedLog.role}</div>
+                  <div style={{ fontSize: '14px', fontWeight: '700', color: '#111625', marginTop: '2px', wordBreak: 'break-all' }}>{selectedLog.actor}</div>
+                  <div style={{ fontSize: '11px', color: '#6E56CF' }}>Role: {selectedLog.role || 'Unresolved'}</div>
                 </div>
 
                 <div style={{ padding: '12px', background: '#FAFBFD', borderRadius: '8px', border: '1px solid #E8ECF5' }}>
-                  <div style={{ fontSize: '11px', color: '#5F6B85' }}>Timestamp & IP</div>
+                  <div style={{ fontSize: '11px', color: '#5F6B85' }}>Timestamp &amp; IP</div>
                   <div style={{ fontSize: '13px', fontWeight: '600', color: '#111625', marginTop: '2px' }}>{new Date(selectedLog.timestamp).toLocaleString()}</div>
-                  <div style={{ fontSize: '11px', color: '#8C97B0' }}>IP: {selectedLog.ipAddress}</div>
+                  <div style={{ fontSize: '11px', color: '#8C97B0' }}>
+                    IP: {selectedLog.ipAddress} • Status: {selectedLog.status || 'N/A'}
+                  </div>
                 </div>
               </div>
 
@@ -242,15 +417,39 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
 
               <div>
                 <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#111625', textTransform: 'uppercase', marginBottom: '6px' }}>
-                  Resource Affected & Mutation Details
+                  Resource Affected
                 </label>
-                <div style={{ padding: '12px', background: '#FAFBFD', borderRadius: '8px', border: '1px solid #E8ECF5', color: '#111625' }}>
+                <div style={{ padding: '12px', background: '#FAFBFD', borderRadius: '8px', border: '1px solid #E8ECF5', color: '#111625', wordBreak: 'break-word' }}>
                   {selectedLog.resource}
                 </div>
               </div>
 
+              <div>
+                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#111625', textTransform: 'uppercase', marginBottom: '6px' }}>
+                  Mutation Details
+                </label>
+                <pre
+                  style={{
+                    margin: 0,
+                    padding: '12px',
+                    background: '#FAFBFD',
+                    borderRadius: '8px',
+                    border: '1px solid #E8ECF5',
+                    color: '#111625',
+                    fontSize: '12px',
+                    fontFamily: 'monospace',
+                    whiteSpace: 'pre-wrap',
+                    wordBreak: 'break-word',
+                    maxHeight: '220px',
+                    overflowY: 'auto'
+                  }}
+                >
+                  {formatAuditDetails(selectedLog.details)}
+                </pre>
+              </div>
+
               <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '12px' }}>
-                <button className="btn btn-primary btn-sm" onClick={() => setSelectedLog(null)}>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setSelectedLog(null)}>
                   Done
                 </button>
               </div>

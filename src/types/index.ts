@@ -115,6 +115,9 @@ export interface AdminUser {
   email: string;
   role: UserRole;
   status: 'ACTIVE' | 'SUSPENDED';
+  planBadge?: string;
+  planId?: string | null;
+  planName?: string | null;
   joinedDate: string;
   conversationsCount: number;
   savedItemsCount: number;
@@ -123,12 +126,13 @@ export interface AdminUser {
 export interface AuditLogEntry {
   id: string;
   actor: string;
-  role: string;
+  role: string | null;
   action: string;
   resource: string;
   ipAddress: string;
   timestamp: string;
-  status: 'SUCCESS' | 'WARNING' | 'FAILED';
+  status: 'SUCCESS' | 'WARNING' | 'FAILED' | string | null;
+  details?: Record<string, unknown> | unknown[] | string | null;
 }
 
 export interface PricingPlan {

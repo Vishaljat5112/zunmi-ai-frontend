@@ -2052,15 +2052,53 @@ class ApiClient {
   public async updateAdminUser(
     id: string,
     data: { status?: 'ACTIVE' | 'SUSPENDED'; role?: string }
-  ): Promise<{ success: boolean; message?: string }> {
+  ): Promise<{ success: boolean; role?: string; status?: string; planBadge?: string; message?: string }> {
     return this.request(`/admin/users/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(data)
     });
   }
 
-  public async getAdminAuditLogs(): Promise<{ success: boolean; auditLogs: Array<Record<string, unknown>> }> {
-    return this.request('/admin/audit-logs', { method: 'GET' });
+  public async assignAdminUserPlan(
+    id: string,
+    data: { planId: string; planName?: string }
+  ): Promise<{
+    success: boolean;
+    userId?: string;
+    planId?: string;
+    planName?: string;
+    planBadge?: string;
+    subscriptionId?: string;
+    message?: string;
+  }> {
+    return this.request(`/admin/users/${encodeURIComponent(id)}/assign-plan`, {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  public async getAdminAuditLogs(params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: string;
+  }): Promise<{
+    success: boolean;
+    auditLogs: Array<Record<string, unknown>>;
+    pagination?: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+    };
+  }> {
+    const query = new URLSearchParams();
+    if (params?.page !== undefined) query.set('page', String(params.page));
+    if (params?.limit !== undefined) query.set('limit', String(params.limit));
+    if (params?.search && params.search.trim()) query.set('search', params.search.trim());
+    if (params?.status && params.status !== 'ALL') query.set('status', params.status);
+    const qs = query.toString();
+    return this.request(`/admin/audit-logs${qs ? `?${qs}` : ''}`, { method: 'GET' });
   }
 
   public async getAdminSettings(): Promise<{ success: boolean; settings: Record<string, unknown> }> {
@@ -2084,19 +2122,22 @@ class ApiClient {
 
   public async createAdminPlan(data: {
     name: string;
-    price: number;
+    price: string | number;
     billingPeriod?: string;
     description?: string;
     features?: string[];
-    badge?: string;
-  }): Promise<{ success: boolean; planId: string }> {
+    badge?: string | null;
+  }): Promise<{ success: boolean; planId: string; plan?: Record<string, unknown> }> {
     return this.request('/admin/plans', {
       method: 'POST',
       body: JSON.stringify(data)
     });
   }
 
-  public async updateAdminPlan(id: string, data: Record<string, unknown>): Promise<{ success: boolean; id: string }> {
+  public async updateAdminPlan(
+    id: string,
+    data: Record<string, unknown>
+  ): Promise<{ success: boolean; id: string; plan?: Record<string, unknown> }> {
     return this.request(`/admin/plans/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       body: JSON.stringify(data)
