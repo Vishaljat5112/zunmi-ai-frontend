@@ -607,6 +607,7 @@ export const CreatorStudioPage: React.FC = () => {
               price: 'Free',
               isPro: false,
               description: `${s.type || 'Asset'} in ${s.category || 'Marketplace'}`,
+              tags: [s.category || 'Marketplace', s.type || 'Template'],
               previewPrompt: s.title
             } as unknown as CommunityMarketplaceAsset);
           }
@@ -1111,7 +1112,7 @@ export const CreatorStudioPage: React.FC = () => {
 
                         {/* Tags */}
                         <div className="asset-tags-wrap">
-                          {asset.tags.map((tag, idx) => (
+                          {(asset.tags || []).map((tag, idx) => (
                             <span key={idx} className="asset-tag-pill">
                               #{tag}
                             </span>
