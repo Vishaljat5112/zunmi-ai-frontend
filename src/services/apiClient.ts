@@ -2326,8 +2326,34 @@ class ApiClient {
     });
   }
 
-  public async getAdminSupportTickets(): Promise<{ success: boolean; tickets: Array<Record<string, unknown>> }> {
-    return this.request('/admin/support/tickets', { method: 'GET' });
+  public async getAdminSupportTickets(filters?: {
+    status?: string;
+    priority?: string;
+    category?: string;
+    search?: string;
+  }): Promise<{ success: boolean; tickets: Array<Record<string, unknown>> }> {
+    const params = new URLSearchParams();
+    if (filters?.status && filters.status !== 'ALL') params.set('status', filters.status);
+    if (filters?.priority && filters.priority !== 'ALL') params.set('priority', filters.priority);
+    if (filters?.category && filters.category !== 'ALL') params.set('category', filters.category);
+    if (filters?.search && filters.search.trim()) params.set('search', filters.search.trim());
+    const qs = params.toString();
+    return this.request(`/admin/support/tickets${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  }
+
+  public async getSupportTicket(id: string): Promise<{
+    success: boolean;
+    ticket: Record<string, unknown>;
+    messages: Array<{
+      id: string;
+      ticket_id: string;
+      sender_id: string;
+      sender_role: string;
+      message: string;
+      created_at: string;
+    }>;
+  }> {
+    return this.request(`/support/tickets/${encodeURIComponent(id)}`, { method: 'GET' });
   }
 
   public async updateAdminSupportTicket(

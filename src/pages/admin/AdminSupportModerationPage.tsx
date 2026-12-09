@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   LifeBuoy,
   MessageSquare,
@@ -21,7 +21,7 @@ interface SupportTicket {
   userName: string;
   subject: string;
   category: 'Billing' | 'Technical' | 'Feature Request' | 'Content Safety';
-  status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED';
+  status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED';
   priority: 'High' | 'Medium' | 'Low';
   createdAt: string;
   message: string;
@@ -66,39 +66,104 @@ const DEFAULT_TICKETS: SupportTicket[] = [
 export const AdminSupportModerationPage: React.FC = () => {
   const { showToast } = useApp();
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
+  const [isLoadingTickets, setIsLoadingTickets] = useState(true);
+  const [ticketsError, setTicketsError] = useState<string | null>(null);
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [priorityFilter, setPriorityFilter] = useState('ALL');
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [searchFilter, setSearchFilter] = useState('');
+
   const [selectedTicket, setSelectedTicket] = useState<SupportTicket | null>(null);
+  const [threadMessages, setThreadMessages] = useState<
+    Array<{ id: string; sender_id: string; sender_role: string; message: string; created_at: string }>
+  >([]);
+  const [isLoadingThread, setIsLoadingThread] = useState(false);
+  const [threadError, setThreadError] = useState<string | null>(null);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [replyText, setReplyText] = useState('');
+  const activeTicketIdRef = useRef<string | null>(null);
+
+  const loadTickets = useCallback(async () => {
+    setIsLoadingTickets(true);
+    setTicketsError(null);
+    try {
+      const res = await apiClient.getAdminSupportTickets({
+        status: statusFilter,
+        priority: priorityFilter,
+        category: categoryFilter,
+        search: searchFilter
+      });
+      const mapped: SupportTicket[] = (res.tickets || []).map((t) => ({
+        id: String(t.id),
+        userEmail: String(t.user_email || t.userEmail || ''),
+        userName: String(t.user_name || t.userName || 'User'),
+        subject: String(t.subject || ''),
+        category: (String(t.category || 'Technical') as SupportTicket['category']),
+        status: (String(t.status || 'OPEN') as SupportTicket['status']),
+        priority: (String(t.priority || 'Medium') as SupportTicket['priority']),
+        createdAt: String(t.created_at || t.createdAt || new Date().toISOString()),
+        message: String(t.message || '')
+      }));
+      setTickets(mapped);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to load support tickets.';
+      setTicketsError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setIsLoadingTickets(false);
+    }
+  }, [statusFilter, priorityFilter, categoryFilter, searchFilter, showToast]);
 
   useEffect(() => {
-    apiClient.getAdminSupportTickets()
-      .then((res) => {
-        const mapped: SupportTicket[] = (res.tickets || []).map((t) => ({
-          id: String(t.id),
-          userEmail: String(t.user_email || t.userEmail || ''),
-          userName: String(t.user_name || t.userName || 'User'),
-          subject: String(t.subject || ''),
-          category: (String(t.category || 'Technical') as SupportTicket['category']),
-          status: (String(t.status || 'OPEN') as SupportTicket['status']),
-          priority: (String(t.priority || 'Medium') as SupportTicket['priority']),
-          createdAt: String(t.created_at || t.createdAt || new Date().toISOString()),
-          message: String(t.message || '')
-        }));
-        setTickets(mapped);
-      })
-      .catch((err: unknown) => showToast(err instanceof Error ? err.message : 'Failed to load support tickets.', 'error'));
-  }, [showToast]);
+    const timer = setTimeout(() => {
+      loadTickets();
+    }, searchFilter ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [loadTickets, searchFilter]);
+
+  const loadTicketDetail = useCallback(async (ticketId: string) => {
+    activeTicketIdRef.current = ticketId;
+    setIsLoadingThread(true);
+    setThreadError(null);
+    try {
+      const res = await apiClient.getSupportTicket(ticketId);
+      if (activeTicketIdRef.current !== ticketId) return;
+      setThreadMessages(Array.isArray(res.messages) ? res.messages : []);
+    } catch (err: unknown) {
+      if (activeTicketIdRef.current !== ticketId) return;
+      setThreadError(err instanceof Error ? err.message : 'Failed to load ticket thread.');
+    } finally {
+      if (activeTicketIdRef.current === ticketId) {
+        setIsLoadingThread(false);
+      }
+    }
+  }, []);
+
+  const handleOpenTicket = (ticket: SupportTicket) => {
+    setSelectedTicket(ticket);
+    setThreadMessages([]);
+    loadTicketDetail(ticket.id);
+  };
+
+  const handleStatusChange = async (id: string, nextStatus: SupportTicket['status']) => {
+    if (isUpdatingStatus) return;
+    setIsUpdatingStatus(true);
+    try {
+      await apiClient.updateAdminSupportTicket(id, { status: nextStatus });
+      setTickets((prev) => prev.map((t) => (t.id === id ? { ...t, status: nextStatus } : t)));
+      if (selectedTicket?.id === id) {
+        setSelectedTicket((prev) => (prev ? { ...prev, status: nextStatus } : null));
+      }
+      showToast(`Ticket ${id} updated to ${nextStatus}`, 'success');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to update ticket status.', 'error');
+    } finally {
+      setIsUpdatingStatus(false);
+    }
+  };
 
   const handleResolveTicket = async (id: string) => {
-    try {
-      await apiClient.updateAdminSupportTicket(id, { status: 'RESOLVED' });
-      setTickets((prev) => prev.map((t) => (t.id === id ? { ...t, status: 'RESOLVED' } : t)));
-      showToast(`Ticket ${id} marked as RESOLVED in MySQL`, 'success');
-      if (selectedTicket?.id === id) {
-        setSelectedTicket(null);
-      }
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Failed to resolve ticket.', 'error');
-    }
+    await handleStatusChange(id, 'RESOLVED');
   };
 
   const handleSendReply = async (e: React.FormEvent) => {
@@ -197,7 +262,7 @@ export const AdminSupportModerationPage: React.FC = () => {
                     <div style={{ display: 'inline-flex', gap: '6px' }}>
                       <button
                         className="btn btn-outline btn-sm"
-                        onClick={() => setSelectedTicket(t)}
+                        onClick={() => handleOpenTicket(t)}
                         title="View details & respond"
                         style={{ padding: '4px 8px', fontSize: '11px' }}
                       >

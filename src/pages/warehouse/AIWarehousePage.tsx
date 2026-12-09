@@ -340,13 +340,40 @@ export const AIWarehousePage: React.FC = () => {
   // Asset Paywall Modal State
   const [paywallAsset, setPaywallAsset] = useState<WarehouseManagedAsset | null>(null);
 
-  // Storage Quota Calculations
+  // Real Storage Quota from GET /api/usage/me
+  const [usageQuota, setUsageQuota] = useState<{ usedBytes: number; maxBytes: number } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .getMyUsage()
+      .then((res) => {
+        if (!active || !res?.usage) return;
+        const u = res.usage as Record<string, unknown>;
+        const storageObj = (u.storage && typeof u.storage === 'object' ? u.storage : {}) as Record<string, unknown>;
+        const usedBytes = Number(storageObj.usedBytes ?? u.used_storage_bytes ?? 0);
+        const maxBytes = Number(storageObj.maxBytes ?? u.max_storage_bytes ?? 10 * 1024 * 1024 * 1024);
+        setUsageQuota({ usedBytes, maxBytes });
+      })
+      .catch(() => {
+        if (active) setUsageQuota(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const totalAssetsCount = assets.length;
   const totalBytesKb = assets.reduce((acc, a) => acc + a.sizeKb, 0);
-  // Simulated storage calculation: 1.2 GB base + dynamic KB converted
-  const storageUsedGb = Number((1.2 + totalBytesKb / (1024 * 1024)).toFixed(2));
-  const storageTotalGb = 10;
-  const storageUsedPercent = Math.min(100, Math.round((storageUsedGb / storageTotalGb) * 100));
+  const storageUsedGb = usageQuota
+    ? Number((usageQuota.usedBytes / (1024 * 1024 * 1024)).toFixed(2))
+    : 0;
+  const storageTotalGb = usageQuota && usageQuota.maxBytes > 0
+    ? Number((usageQuota.maxBytes / (1024 * 1024 * 1024)).toFixed(2))
+    : 0;
+  const storageUsedPercent = storageTotalGb > 0
+    ? Math.min(100, Math.round((storageUsedGb / storageTotalGb) * 100))
+    : 0;
 
   // Active Categories & Tags
   const activeCategories = useMemo(() => Array.from(new Set(assets.map((a) => a.category))), [assets]);
