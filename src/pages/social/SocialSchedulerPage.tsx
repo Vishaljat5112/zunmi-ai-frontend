@@ -45,6 +45,18 @@ import './SocialSchedulerPage.css';
 
 type SocialPlatform = 'instagram' | 'facebook' | 'linkedin' | 'twitter' | 'youtube' | 'tiktok';
 type TabType = 'calendar' | 'queue' | 'composer' | 'accounts' | 'campaigns' | 'approvals' | 'automation' | 'analytics' | 'settings' | 'support';
+const VALID_SOCIAL_TABS: readonly TabType[] = [
+  'calendar',
+  'queue',
+  'composer',
+  'accounts',
+  'campaigns',
+  'approvals',
+  'automation',
+  'analytics',
+  'settings',
+  'support'
+];
 type ApprovalStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'CHANGES_REQUESTED';
 
 interface ScheduledPost {
@@ -1146,7 +1158,7 @@ export const SocialSchedulerPage: React.FC = () => {
     };
 
     const handleSwitchTab = (e: any) => {
-      if (e.detail && ['calendar', 'queue', 'composer', 'accounts', 'analytics', 'settings', 'support'].includes(e.detail)) {
+      if (e.detail && VALID_SOCIAL_TABS.includes(e.detail as TabType)) {
         setActiveTab(e.detail as TabType);
       }
     };
@@ -1158,7 +1170,7 @@ export const SocialSchedulerPage: React.FC = () => {
       handleOpenComposer();
     }
     const tabParam = searchParams.get('tab');
-    if (tabParam && ['calendar', 'queue', 'composer', 'accounts', 'analytics', 'settings', 'support'].includes(tabParam)) {
+    if (tabParam && VALID_SOCIAL_TABS.includes(tabParam as TabType)) {
       setActiveTab(tabParam as TabType);
     }
 
@@ -1611,10 +1623,26 @@ export const SocialSchedulerPage: React.FC = () => {
   };
 
   const refreshAccounts = async () => {
-    const res = await apiClient.getSocialAccounts();
+    const [res, oauthRes] = await Promise.all([
+      apiClient.getSocialAccounts(),
+      apiClient.getSocialOAuthStatus().catch(() => null)
+    ]);
+    const oauthPlatforms = (oauthRes?.platforms || {}) as Record<string, { configured?: boolean; connected?: boolean }>;
     if (Array.isArray(res.accounts)) {
       const dbAccs: ConnectedAccount[] = res.accounts.map((a) => {
         const plat = String(a.platform || 'linkedin').toLowerCase() as SocialPlatform;
+        const oauthInfo = oauthPlatforms[plat];
+        const rawStatus = String(a.status || a.connection_status || '').toUpperCase();
+        const isOauthConnected = Boolean(a.oauth_connected || rawStatus === 'CONNECTED' || oauthInfo?.connected);
+        const resolvedStatus: ConnectedAccount['status'] =
+          rawStatus === 'CONNECTED' || rawStatus === 'DISCONNECTED' || rawStatus === 'NEEDS_REAUTH' || rawStatus === 'NOT_CONFIGURED'
+            ? (rawStatus as ConnectedAccount['status'])
+            : isOauthConnected
+            ? 'CONNECTED'
+            : oauthInfo?.configured === false
+            ? 'NOT_CONFIGURED'
+            : 'DISCONNECTED';
+
         return {
           id: String(a.id),
           platform: plat,
@@ -1626,12 +1654,25 @@ export const SocialSchedulerPage: React.FC = () => {
           profileUrl: a.profile_url ? String(a.profile_url) : null,
           description: a.description ? String(a.description) : null,
           accentColor: getPlatformBadgeColor(plat),
-          status: 'MANUALLY ADDED',
-          oauthConnected: false,
+          status: resolvedStatus,
+          oauthConnected: isOauthConnected,
           lastSynced: a.connected_at ? new Date(String(a.connected_at)).toLocaleDateString() : 'Saved'
         };
       });
       setAccounts(dbAccs);
+    }
+  };
+
+  const handleOAuthConnect = async (platform: SocialPlatform) => {
+    try {
+      const res = await apiClient.authorizeSocialOAuth(platform);
+      if (res.authUrl) {
+        window.location.assign(res.authUrl);
+      } else {
+        showToast(`OAuth for ${getPlatformLabel(platform)} is not configured.`, 'warning');
+      }
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : `Failed to start OAuth for ${platform}`, 'error');
     }
   };
 
@@ -2862,8 +2903,11 @@ export const SocialSchedulerPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <span className="badge badge-neutral" style={{ fontSize: '10px', flexShrink: 0 }}>
-                        MANUALLY ADDED
+                      <span
+                        className={`badge ${acc.status === 'CONNECTED' ? 'badge-success' : 'badge-neutral'}`}
+                        style={{ fontSize: '10px', flexShrink: 0 }}
+                      >
+                        {acc.status}
                       </span>
                     </div>
 
@@ -2894,7 +2938,16 @@ export const SocialSchedulerPage: React.FC = () => {
                       ) : (
                         <span style={{ fontSize: '11px', color: '#8C97B0' }}>Added {acc.lastSynced}</span>
                       )}
-                      <div style={{ display: 'flex', gap: '8px' }}>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        {!acc.oauthConnected && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primary"
+                            onClick={() => handleOAuthConnect(acc.platform)}
+                          >
+                            <span>Connect OAuth</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn btn-sm btn-outline"
