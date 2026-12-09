@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { aiService } from '../../services/aiService';
-import './CodingDevStudioPage.css';
+import { parseUnifiedDiff, ParsedGitDiff, MAX_DIFF_BYTES } from '../../utils/unifiedDiffParser';
 
 interface DiffLine {
   type: 'addition' | 'deletion' | 'context';
@@ -124,7 +124,52 @@ export const CodingDevStudioPage: React.FC = () => {
   const { showToast, saveToLibrary } = useApp();
 
   const [activeTab, setActiveTab] = useState<'diff' | 'codex' | 'debugger'>('diff');
-  const [selectedDiff, setSelectedDiff] = useState<GitDiffSample>(SAMPLE_DIFFS[0]);
+  const [rawDiffInput, setRawDiffInput] = useState('');
+  const [parsedDiffs, setParsedDiffs] = useState<ParsedGitDiff[]>([]);
+  const [selectedDiff, setSelectedDiff] = useState<ParsedGitDiff | null>(null);
+  const [diffError, setDiffError] = useState<string | null>(null);
+
+  const handleParseDiff = (inputText = rawDiffInput) => {
+    const result = parseUnifiedDiff(inputText);
+    if (result.error) {
+      setDiffError(result.error);
+      setParsedDiffs([]);
+      setSelectedDiff(null);
+      return;
+    }
+    setDiffError(null);
+    setParsedDiffs(result.diffs);
+    setSelectedDiff(result.diffs[0] || null);
+  };
+
+  const handleDiffFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (!['diff', 'patch', 'txt'].includes(ext)) {
+      setDiffError('Unsupported file type. Please upload a .diff, .patch, or .txt file.');
+      return;
+    }
+    if (file.size > MAX_DIFF_BYTES) {
+      setDiffError('File exceeds the 512 KB size limit.');
+      return;
+    }
+    try {
+      const text = await file.text();
+      setRawDiffInput(text);
+      handleParseDiff(text);
+    } catch {
+      setDiffError('Failed to read the selected diff file.');
+    }
+  };
+
+  const handleClearDiff = () => {
+    setRawDiffInput('');
+    setParsedDiffs([]);
+    setSelectedDiff(null);
+    setDiffError(null);
+  };
 
   // Tab 2: Codex Script Generator
   const [scriptLanguage, setScriptLanguage] = useState('TypeScript');
@@ -229,6 +274,10 @@ export const CodingDevStudioPage: React.FC = () => {
       });
       return;
     }
+    if (!selectedDiff) {
+      showToast('Parse a valid Git diff before saving a Code Blueprint.', 'error');
+      return;
+    }
     await saveToLibrary({
       title: `Code Blueprint: ${selectedDiff.title}`,
       contentType: 'RESEARCH',
@@ -299,15 +348,54 @@ export const CodingDevStudioPage: React.FC = () => {
           ========================================================================= */}
       {activeTab === 'diff' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div className="diff-viewer-card" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: '#1E293B' }}>
+                Paste Unified Git Diff or Upload (.diff, .patch, .txt)
+              </span>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <label className="btn btn-outline btn-sm" style={{ cursor: 'pointer' }}>
+                  <span>Upload Diff File</span>
+                  <input type="file" accept=".diff,.patch,.txt" onChange={handleDiffFileUpload} style={{ display: 'none' }} />
+                </label>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => handleParseDiff()}>
+                  Parse Diff
+                </button>
+                <button type="button" className="btn btn-outline btn-sm" onClick={handleClearDiff} disabled={!rawDiffInput && !selectedDiff}>
+                  Clear
+                </button>
+              </div>
+            </div>
+            <textarea
+              value={rawDiffInput}
+              onChange={(e) => setRawDiffInput(e.target.value)}
+              placeholder={"diff --git a/src/app.ts b/src/app.ts\n--- a/src/app.ts\n+++ b/src/app.ts\n@@ -1,3 +1,3 @@\n-const oldVal = 1;\n+const newVal = 2;"}
+              rows={6}
+              style={{
+                width: '100%',
+                fontFamily: 'monospace',
+                fontSize: '12px',
+                padding: '10px',
+                borderRadius: '8px',
+                border: '1px solid #E2E8F0',
+                background: '#F8FAFC',
+                color: '#0F172A'
+              }}
+            />
+            {diffError && (
+              <div style={{ color: '#DC2626', fontSize: '12.5px', fontWeight: 600 }}>{diffError}</div>
+            )}
+          </div>
+
           <div className="diff-viewer-card">
             <div className="diff-toolbar">
               <div className="diff-sample-chips">
-                <span style={{ fontSize: '12px', fontWeight: '700', color: '#64748B' }}>Sample Diffs:</span>
-                {SAMPLE_DIFFS.map(diff => (
+                <span style={{ fontSize: '12px', fontWeight: '700', color: '#64748B' }}>Parsed Files ({parsedDiffs.length}):</span>
+                {parsedDiffs.map(diff => (
                   <button
                     key={diff.id}
                     type="button"
-                    className={`diff-chip ${selectedDiff.id === diff.id ? 'active' : ''}`}
+                    className={`diff-chip ${selectedDiff?.id === diff.id ? 'active' : ''}`}
                     onClick={() => setSelectedDiff(diff)}
                   >
                     <span>{diff.title.slice(0, 36)}...</span>
@@ -316,17 +404,19 @@ export const CodingDevStudioPage: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="badge badge-success">+{selectedDiff.stats.additions}</span>
-                <span className="badge badge-danger">-{selectedDiff.stats.deletions}</span>
+                <span className="badge badge-success">+{selectedDiff?.stats.additions ?? 0}</span>
+                <span className="badge badge-danger">-{selectedDiff?.stats.deletions ?? 0}</span>
               </div>
             </div>
 
+            {selectedDiff ? (
+              <>
             <div className="diff-summary-banner">
               <div className="flex items-center gap-2">
                 <FileCode size={16} />
                 <strong>File: {selectedDiff.filename}</strong>
               </div>
-              <span>{selectedDiff.description}</span>
+              <span>{selectedDiff.description || 'User-provided unified Git diff'}</span>
             </div>
 
             {/* Line-by-Line Diff Code Table */}
@@ -343,9 +433,16 @@ export const CodingDevStudioPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            </>
+            ) : (
+              <div style={{ padding: '32px', textAlign: 'center', color: '#64748B', fontSize: '13.5px' }}>
+                Paste a unified Git diff or upload a <code>.diff</code> / <code>.patch</code> / <code>.txt</code> file above to inspect changes.
+              </div>
+            )}
           </div>
 
           {/* AI Code Review & Audit Report Card */}
+          {selectedDiff?.aiReview && (
           <div className="ai-review-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
               <div className="flex items-center gap-2">
@@ -371,11 +468,12 @@ export const CodingDevStudioPage: React.FC = () => {
             </p>
 
             <ul style={{ margin: 0, paddingLeft: '20px', fontSize: '13px', color: '#64748B', lineHeight: '1.6' }}>
-              {selectedDiff.aiReview.points.map((pt, pIdx) => (
+              {selectedDiff.aiReview.points.map((pt: string, pIdx: number) => (
                 <li key={pIdx}>{pt}</li>
               ))}
             </ul>
           </div>
+          )}
         </div>
       )}
 

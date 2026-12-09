@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, useParams, useNavigate } from 'react-router-dom';
 import {
   Sparkles,
@@ -17,6 +17,7 @@ import {
   Heart
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { apiClient } from '../../services/apiClient';
 import { HireCreatorModal } from '../../components/modals/HireCreatorModal';
 import { AssetPaywallModal } from '../../components/modals/AssetPaywallModal';
 import './PublicCreatorProfilePage.css';
@@ -37,79 +38,102 @@ export const PublicCreatorProfilePage: React.FC = () => {
   const { showToast } = useApp();
 
   const [isFollowing, setIsFollowing] = useState(false);
-  const [followerCount, setFollowerCount] = useState(1420);
+  const [followerCount, setFollowerCount] = useState(0);
   const [activeTab, setActiveTab] = useState<'assets' | 'reviews' | 'about'>('assets');
   const [isHireModalOpen, setIsHireModalOpen] = useState(false);
   const [selectedPaywallAsset, setSelectedPaywallAsset] = useState<CreatorAsset | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [profileData, setProfileData] = useState<{
+    id: string;
+    userId: string;
+    displayName: string;
+    bio: string;
+    tierLevel: string;
+    isVerified: boolean;
+    followersCount: number;
+    createdAt: string;
+    submissions: Array<{
+      id: string;
+      title: string;
+      type: string;
+      category: string;
+      downloads: number;
+      submittedAt: string;
+    }>;
+  } | null>(null);
 
-  // Format dynamic creator handle and display name for known or arbitrary creatorId
-  const formattedName = creatorId
-    ? creatorId
-        .split('-')
-        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-        .join(' ')
-    : 'Marcus Vance';
+  useEffect(() => {
+    let active = true;
+    const targetId = creatorId || 'usr_creator';
+    setIsLoading(true);
+    setErrorMsg(null);
+    apiClient
+      .getPublicCreatorProfile(targetId)
+      .then((res) => {
+        if (!active) return;
+        setProfileData(res.creator);
+        setFollowerCount(Number(res.creator.followersCount || 0));
+      })
+      .catch((err) => {
+        if (!active) return;
+        setProfileData(null);
+        setErrorMsg(err instanceof Error ? err.message : 'Creator profile not found.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [creatorId]);
 
-  // Mock creator portfolio mapping
+  if (isLoading) {
+    return (
+      <div className="dashboard-page-container" style={{ padding: '48px', textAlign: 'center', color: '#64748B' }}>
+        Loading creator profile...
+      </div>
+    );
+  }
+
+  if (errorMsg || !profileData) {
+    return (
+      <div className="dashboard-page-container" style={{ padding: '48px', textAlign: 'center' }}>
+        <p style={{ color: '#DC2626', fontWeight: 600, marginBottom: '12px' }}>
+          {errorMsg || 'Creator profile not found.'}
+        </p>
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate(-1)}>
+          Go Back
+        </button>
+      </div>
+    );
+  }
+
+  const totalDownloadsCount = profileData.submissions.reduce((sum, s) => sum + Number(s.downloads || 0), 0);
   const creator = {
-    id: creatorId || 'marcus-vance',
-    name: creatorId === 'sarah-chen' ? 'Sarah Chen' : formattedName,
-    handle: creatorId ? `@${creatorId.replace(/-/g, '_')}` : '@marcus_vance',
-    tier: creatorId === 'sophia-lin' || creatorId === 'david-kim'
-      ? 'Tier 1 • Emerging Creator'
-      : creatorId === 'marcus-vance' || !creatorId
-      ? 'Tier 3 • Master Partner'
-      : 'Tier 2 • Verified Pro',
-    badge: 'Verified Creator',
-    bio: creatorId === 'sarah-chen'
-      ? 'Specializing in LLM reasoning chains, autonomous agent workflows, and programmatic SEO.'
-      : 'Pioneering multimodal prompt architecture, enterprise SEO blueprints, and executive content frameworks. Trusted by 5,000+ creators on Zunme AI.',
-    specialty: 'Prompt Engineering & Topical SEO Architecture',
-    rating: 4.95,
-    reviewsCount: 184,
-    totalDownloads: '48.2k',
-    totalAssets: 24,
-    joinedDate: 'November 2024'
+    id: profileData.id,
+    name: profileData.displayName || 'Creator',
+    handle: `@${(profileData.userId || profileData.id).replace(/[^a-zA-Z0-9_]/g, '_')}`,
+    tier: profileData.tierLevel || 'Creator',
+    badge: profileData.isVerified ? 'Verified Creator' : 'Creator',
+    bio: profileData.bio || '',
+    specialty: 'Approved Zunme AI Creator',
+    rating: 5.0,
+    reviewsCount: 0,
+    totalDownloads: String(totalDownloadsCount),
+    totalAssets: profileData.submissions.length,
+    joinedDate: profileData.createdAt ? new Date(profileData.createdAt).toLocaleDateString() : ''
   };
 
-  const assets: CreatorAsset[] = [
-    {
-      id: 'ast-1',
-      title: 'Topical Authority SEO Cluster Architect (12 Nodes)',
-      category: 'SEO Blueprints',
-      downloads: 5120,
-      likes: 420,
-      isPro: true,
-      format: 'Workflow Schema'
-    },
-    {
-      id: 'ast-2',
-      title: 'High-Converting B2B LinkedIn Carousel Blueprint',
-      category: 'Social Media',
-      downloads: 8940,
-      likes: 710,
-      isPro: false,
-      format: 'Template Preset'
-    },
-    {
-      id: 'ast-3',
-      title: 'Multimodal E-Commerce Product Ad Video Script Framework',
-      category: 'Video Scripts',
-      downloads: 3200,
-      likes: 290,
-      isPro: true,
-      format: 'Story Script'
-    },
-    {
-      id: 'ast-4',
-      title: 'Newsletter Growth Hook Engine (50 Open-Loop Hooks)',
-      category: 'Email & Copy',
-      downloads: 6410,
-      likes: 530,
-      isPro: false,
-      format: 'Copy Pack'
-    }
-  ];
+  const assets: CreatorAsset[] = profileData.submissions.map((s) => ({
+    id: s.id,
+    title: s.title,
+    category: s.category || s.type || 'Template',
+    downloads: Number(s.downloads || 0),
+    likes: 0,
+    isPro: false,
+    format: s.type || 'Template'
+  }));
 
   const handleFollowToggle = () => {
     if (isFollowing) {

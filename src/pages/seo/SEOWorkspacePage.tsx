@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   SearchCheck,
@@ -55,9 +55,48 @@ export const SEOWorkspacePage: React.FC = () => {
     }
   }, [user]);
 
+  const [seoProjects, setSeoProjects] = useState<Array<Record<string, unknown>>>([]);
+  const [isLoadingProjects, setIsLoadingProjects] = useState<boolean>(false);
+  const [projectsError, setProjectsError] = useState<string | null>(null);
+  const [isCreatingProject, setIsCreatingProject] = useState<boolean>(false);
+
+  const loadSeoProjects = useCallback(async () => {
+    if (!user) {
+      setSeoProjects([]);
+      return;
+    }
+    setIsLoadingProjects(true);
+    setProjectsError(null);
+    try {
+      const res = await apiClient.getSeoProjects();
+      setSeoProjects(Array.isArray(res.projects) ? res.projects : []);
+    } catch (err) {
+      setSeoProjects([]);
+      setProjectsError(err instanceof Error ? err.message : 'Failed to load SEO projects.');
+    } finally {
+      setIsLoadingProjects(false);
+    }
+  }, [user]);
+
+  const handleCreateSeoProject = async (data: {
+    name: string;
+    domain: string;
+    targetCountry?: string;
+  }) => {
+    if (isCreatingProject || !data.name.trim()) return;
+    setIsCreatingProject(true);
+    try {
+      await apiClient.createSeoProject(data);
+      await loadSeoProjects();
+    } finally {
+      setIsCreatingProject(false);
+    }
+  };
+
   useEffect(() => {
     loadSeoKeywords();
-  }, [loadSeoKeywords]);
+    loadSeoProjects();
+  }, [loadSeoKeywords, loadSeoProjects]);
 
   const addSeoKeyword = async (kw: Omit<SEOKeyword, 'id'>) => {
     try {

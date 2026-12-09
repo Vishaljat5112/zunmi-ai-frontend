@@ -2063,6 +2063,125 @@ class ApiClient {
     return this.request('/admin/metrics', { method: 'GET' });
   }
 
+  public async getAdminAiTools(): Promise<{
+    success: boolean;
+    tools: Array<{
+      id: string;
+      name: string;
+      category: string;
+      format: string;
+      description: string;
+      status: string;
+      enabled: boolean;
+      runsCount: number;
+      updatedAt?: string;
+    }>;
+    usageTrackingNote?: string;
+  }> {
+    return this.request('/admin/ai-tools', {
+      method: 'GET'
+    });
+  }
+
+  public async updateAdminAiTool(
+    toolId: string,
+    payload: { enabled?: boolean; status?: 'ACTIVE' | 'DISABLED' }
+  ): Promise<{
+    success: boolean;
+    tool: {
+      id: string;
+      name: string;
+      category: string;
+      format: string;
+      description: string;
+      status: string;
+      enabled: boolean;
+      updatedAt?: string;
+    };
+  }> {
+    return this.request(`/admin/ai-tools/${encodeURIComponent(toolId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  public async getPublicCreators(
+    page = 1,
+    limit = 12,
+    search = ''
+  ): Promise<{
+    success: boolean;
+    creators: Array<{
+      id: string;
+      userId: string;
+      displayName: string;
+      bio: string;
+      tierLevel: string;
+      isVerified: boolean;
+      followersCount: number;
+      createdAt: string;
+      submissions: Array<{
+        id: string;
+        title: string;
+        type: string;
+        category: string;
+        downloads: number;
+        submittedAt: string;
+      }>;
+    }>;
+    pagination: { page: number; limit: number; total: number; totalPages: number };
+  }> {
+    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (search.trim()) params.set('search', search.trim());
+    return this.request(`/creators/public?${params.toString()}`, { method: 'GET' });
+  }
+
+  public async getPublicCreatorProfile(creatorId: string): Promise<{
+    success: boolean;
+    creator: {
+      id: string;
+      userId: string;
+      displayName: string;
+      bio: string;
+      tierLevel: string;
+      isVerified: boolean;
+      followersCount: number;
+      createdAt: string;
+      submissions: Array<{
+        id: string;
+        title: string;
+        type: string;
+        category: string;
+        downloads: number;
+        submittedAt: string;
+      }>;
+    };
+  }> {
+    return this.request(`/creators/public/${encodeURIComponent(creatorId)}`, { method: 'GET' });
+  }
+
+  public async exportAdminReportsCsv(range = '30d'): Promise<{ blob: Blob; filename: string }> {
+    const token = localStorage.getItem('zunme_token');
+    const url = `${this.baseUrl}/admin/reports/export?range=${encodeURIComponent(range)}`;
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: token ? { Authorization: `Bearer ${token}` } : {}
+    });
+    if (!res.ok) {
+      let msg = `Export failed (${res.status})`;
+      try {
+        const data = await res.json();
+        if (data?.error) msg = data.error;
+      } catch {}
+      throw new Error(msg);
+    }
+    const disposition = res.headers.get('content-disposition') || '';
+    const match = disposition.match(/filename="?([^"]+)"?/i);
+    const filename = match?.[1] || 'zunme_analytics_report.csv';
+    const blob = await res.blob();
+    return { blob, filename };
+  }
+
   public async getAdminSeoOverview(): Promise<{
     success: boolean;
     metrics: {

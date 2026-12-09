@@ -583,7 +583,41 @@ export const CreatorStudioPage: React.FC = () => {
   };
 
   // Community Assets State
-  const [communityAssets, setCommunityAssets] = useState<CommunityMarketplaceAsset[]>(INITIAL_COMMUNITY_ASSETS);
+  const [communityAssets, setCommunityAssets] = useState<CommunityMarketplaceAsset[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .getPublicCreators(1, 24)
+      .then((res) => {
+        if (!active || !Array.isArray(res.creators)) return;
+        const mapped: CommunityMarketplaceAsset[] = [];
+        for (const c of res.creators) {
+          for (const s of c.submissions || []) {
+            mapped.push({
+              id: s.id,
+              title: s.title,
+              category: (s.category || 'SEO') as CommunityMarketplaceAsset['category'],
+              author: c.displayName,
+              authorHandle: `@${c.userId}`,
+              authorId: c.userId,
+              tierBadge: c.tierLevel || 'Creator',
+              downloads: Number(s.downloads || 0),
+              rating: 5.0,
+              price: 'Free',
+              isPro: false,
+              description: `${s.type || 'Asset'} in ${s.category || 'Marketplace'}`,
+              previewPrompt: s.title
+            } as unknown as CommunityMarketplaceAsset);
+          }
+        }
+        setCommunityAssets(mapped);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Filters & Search
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');

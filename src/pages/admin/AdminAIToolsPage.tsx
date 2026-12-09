@@ -35,66 +35,12 @@ interface ToolCatalogItem {
   description: string;
 }
 
-const DEFAULT_TOOLS: ToolCatalogItem[] = [
-  {
-    id: 'tool_1',
-    name: 'Long-Form Blog Outline Generator',
-    category: 'Writing',
-    format: 'BLOG_OUTLINE',
-    runsCount: 14200,
-    status: 'ACTIVE',
-    description: 'Generates structured 4-phase article outlines with hooks, subheadings, and key takeaways.'
-  },
-  {
-    id: 'tool_2',
-    name: 'High-Converting Email Newsletter',
-    category: 'Marketing' as any,
-    format: 'EMAIL_NEWSLETTER',
-    runsCount: 18900,
-    status: 'ACTIVE',
-    description: 'Drafts persuasive product announcement and editorial emails with subject line options.'
-  },
-  {
-    id: 'tool_3',
-    name: 'Viral Social Media Caption & Hooks',
-    category: 'Social',
-    format: 'SOCIAL_CAPTION',
-    runsCount: 24500,
-    status: 'ACTIVE',
-    description: 'Produces engagement-optimized captions with hashtag recommendations and call to action.'
-  },
-  {
-    id: 'tool_4',
-    name: 'B2B Product Ad Copy Matrix',
-    category: 'Business',
-    format: 'PRODUCT_AD',
-    runsCount: 9200,
-    status: 'ACTIVE',
-    description: 'Generates multi-variant headlines and primary copy for paid social & search ads.'
-  },
-  {
-    id: 'tool_5',
-    name: 'YouTube Retention Video Script',
-    category: 'Creative',
-    format: 'VIDEO_SCRIPT',
-    runsCount: 11400,
-    status: 'ACTIVE',
-    description: 'Hooks, narrative arcs, visual cue suggestions, and mid-roll transitions.'
-  },
-  {
-    id: 'tool_6',
-    name: 'SEO Semantic Content Brief & FAQ',
-    category: 'SEO',
-    format: 'ARTICLE_SECTION',
-    runsCount: 8400,
-    status: 'ACTIVE',
-    description: 'Synthesizes topical authority keyword sections and people-also-ask responses.'
-  }
-];
-
 export const AdminAIToolsPage: React.FC = () => {
   const { showToast } = useApp();
-  const [tools, setTools] = useState<ToolCatalogItem[]>(DEFAULT_TOOLS);
+  const [tools, setTools] = useState<ToolCatalogItem[]>([]);
+  const [isLoadingTools, setIsLoadingTools] = useState<boolean>(true);
+  const [toolsError, setToolsError] = useState<string | null>(null);
+  const [togglingToolId, setTogglingToolId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -138,9 +84,38 @@ export const AdminAIToolsPage: React.FC = () => {
     }
   }, []);
 
+  const fetchAiTools = useCallback(async () => {
+    setIsLoadingTools(true);
+    setToolsError(null);
+    try {
+      const res = await apiClient.getAdminAiTools();
+      if (res?.success && Array.isArray(res.tools)) {
+        setTools(
+          res.tools.map((t) => ({
+            id: t.id,
+            name: t.name,
+            category: t.category as ToolCatalogItem['category'],
+            format: t.format,
+            runsCount: Number(t.runsCount ?? 0),
+            status: (t.enabled ? 'ACTIVE' : 'REVIEW') as ToolCatalogItem['status'],
+            description: t.description
+          }))
+        );
+      } else {
+        setTools([]);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to load AI tools catalog.';
+      setToolsError(msg);
+    } finally {
+      setIsLoadingTools(false);
+    }
+  }, []);
+
   useEffect(() => {
+    fetchAiTools();
     fetchChartsAdminData();
-  }, [fetchChartsAdminData]);
+  }, [fetchAiTools, fetchChartsAdminData]);
 
   const handleToggleChartsModule = async () => {
     setIsUpdatingChartsSetting(true);
@@ -168,17 +143,35 @@ export const AdminAIToolsPage: React.FC = () => {
     return matchesCat && matchesSearch;
   });
 
-  const toggleToolStatus = (id: string) => {
-    setTools((prev) =>
-      prev.map((t) => {
-        if (t.id === id) {
-          const nextStatus = t.status === 'ACTIVE' ? 'REVIEW' : 'ACTIVE';
-          showToast(`Tool "${t.name}" status set to ${nextStatus}`, 'info');
-          return { ...t, status: nextStatus };
-        }
-        return t;
-      })
-    );
+  const toggleToolStatus = async (id: string) => {
+    if (togglingToolId === id) return;
+    const target = tools.find((t) => t.id === id);
+    if (!target) return;
+    const nextEnabled = target.status !== 'ACTIVE';
+    setTogglingToolId(id);
+    try {
+      const res = await apiClient.updateAdminAiTool(id, { enabled: nextEnabled });
+      if (res?.success && res.tool) {
+        setTools((prev) =>
+          prev.map((t) =>
+            t.id === id
+              ? {
+                  ...t,
+                  status: (res.tool.enabled ? 'ACTIVE' : 'REVIEW') as ToolCatalogItem['status']
+                }
+              : t
+          )
+        );
+        showToast(
+          `Tool "${res.tool.name}" ${res.tool.enabled ? 'enabled' : 'disabled'}.`,
+          'success'
+        );
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to update AI tool status.', 'error');
+    } finally {
+      setTogglingToolId(null);
+    }
   };
 
   return (

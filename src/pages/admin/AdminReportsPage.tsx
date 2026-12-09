@@ -56,18 +56,27 @@ export const AdminReportsPage: React.FC = () => {
   const dbLatencyMs = Number(telemetry.dbLatencyMs ?? 0);
   const totalStorageBytes = Number(telemetry.totalStorageBytes ?? 0);
 
-  const handleExportTelemetry = () => {
-    const exportData = TELEMETRY_FEATURES.map((item) => ({
-      feature: item.label,
-      category: item.category,
-      requestVolume: item.count,
-      allocationPercentage: `${item.percent}%`,
-      dbLatencyMs: `${dbLatencyMs}ms`,
-      timeframe: selectedRange === 'all' ? 'All Time' : `Last ${selectedRange}`,
-      exportedAt: new Date().toISOString()
-    }));
-    exportToCsv(`zunme_platform_telemetry_${selectedRange}.csv`, exportData);
-    showToast(`Exported ${exportData.length} telemetry report rows to CSV!`, 'success');
+  const [isExporting, setIsExporting] = useState(false);
+
+  const handleExportTelemetry = async () => {
+    if (isExporting) return;
+    setIsExporting(true);
+    try {
+      const { blob, filename } = await apiClient.exportAdminReportsCsv(selectedRange);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${filename} successfully!`, 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to export analytics CSV.', 'error');
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   return (
@@ -111,9 +120,9 @@ export const AdminReportsPage: React.FC = () => {
             ))}
           </div>
 
-          <button className="btn btn-outline btn-sm" onClick={handleExportTelemetry}>
+          <button className="btn btn-outline btn-sm" onClick={handleExportTelemetry} disabled={isExporting}>
             <Download size={14} />
-            <span>Export Analytics CSV</span>
+            <span>{isExporting ? 'Exporting...' : 'Export Analytics CSV'}</span>
           </button>
         </div>
       </div>
