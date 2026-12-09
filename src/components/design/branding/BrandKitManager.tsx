@@ -21,7 +21,7 @@ const BrandKitCard: React.FC<BrandKitCardProps> = ({
   onDelete,
   onApplyInDesignStudio
 }) => {
-  const logoPreview = useResolvedBrandMedia(brand.logoUrl || brand.logoVariations.lightUrl);
+  const logoPreview = useResolvedBrandMedia(brand.logoUrl || brand.logoVariations?.lightUrl);
   const archetypeMeta = BRAND_ARCHETYPES.find((a) => a.id === brand.archetype);
 
   return (
@@ -47,7 +47,7 @@ const BrandKitCard: React.FC<BrandKitCardProps> = ({
             {logoPreview ? (
               <img src={logoPreview} alt={brand.brandName} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
             ) : (
-              brand.logoVariations.symbolText || brand.brandName.charAt(0).toUpperCase()
+              brand.logoVariations?.symbolText || (brand.brandName || 'B').charAt(0).toUpperCase()
             )}
           </div>
 
@@ -73,7 +73,7 @@ const BrandKitCard: React.FC<BrandKitCardProps> = ({
       {/* Swatches & Typography */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          {[brand.primaryColor, brand.secondaryColor, ...brand.accentColors.slice(0, 2)].map((hex, i) => (
+          {[brand.primaryColor, brand.secondaryColor, ...(brand.accentColors || []).slice(0, 2)].filter(Boolean).map((hex, i) => (
             <span
               key={`${hex}-${i}`}
               title={hex}

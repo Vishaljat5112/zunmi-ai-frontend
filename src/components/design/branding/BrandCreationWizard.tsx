@@ -122,9 +122,9 @@ export const BrandCreationWizard: React.FC<BrandCreationWizardProps> = ({
     setErrorMsg(null);
   }, [editingBrand]);
 
-  const resolvedLightLogo = useResolvedBrandMedia(draft.logoVariations.lightUrl || draft.logoUrl);
-  const resolvedDarkLogo = useResolvedBrandMedia(draft.logoVariations.darkUrl);
-  const resolvedIconLogo = useResolvedBrandMedia(draft.logoVariations.iconUrl);
+  const resolvedLightLogo = useResolvedBrandMedia(draft.logoVariations?.lightUrl || draft.logoUrl);
+  const resolvedDarkLogo = useResolvedBrandMedia(draft.logoVariations?.darkUrl);
+  const resolvedIconLogo = useResolvedBrandMedia(draft.logoVariations?.iconUrl);
 
   const patchDraft = (updates: Partial<BrandWizardDraft>) => {
     setDraft((prev) => ({ ...prev, ...updates }));
@@ -197,10 +197,10 @@ export const BrandCreationWizard: React.FC<BrandCreationWizardProps> = ({
         ...prev,
         logoUrl: slot === 'light' ? url : prev.logoUrl || url,
         logoVariations: {
-          ...prev.logoVariations,
-          lightUrl: slot === 'light' ? url : prev.logoVariations.lightUrl,
-          darkUrl: slot === 'dark' ? url : prev.logoVariations.darkUrl,
-          iconUrl: slot === 'icon' ? url : prev.logoVariations.iconUrl
+          ...(prev.logoVariations || {}),
+          lightUrl: slot === 'light' ? url : prev.logoVariations?.lightUrl,
+          darkUrl: slot === 'dark' ? url : prev.logoVariations?.darkUrl,
+          iconUrl: slot === 'icon' ? url : prev.logoVariations?.iconUrl
         }
       }));
       showToast(`Uploaded ${slot} brand logo variant.`, 'success');
@@ -227,9 +227,9 @@ export const BrandCreationWizard: React.FC<BrandCreationWizardProps> = ({
         brandName: draft.brandName.trim(),
         businessName: draft.businessName.trim() || draft.brandName.trim(),
         logoVariations: {
-          ...draft.logoVariations,
+          ...(draft.logoVariations || {}),
           symbolText:
-            draft.logoVariations.symbolText.trim() ||
+            (draft.logoVariations?.symbolText || '').trim() ||
             draft.brandName.trim().charAt(0).toUpperCase()
         }
       };
@@ -610,7 +610,7 @@ export const BrandCreationWizard: React.FC<BrandCreationWizardProps> = ({
                     style={{
                       width: '54px',
                       height: '54px',
-                      borderRadius: `${draft.logoVariations.borderRadius}px`,
+                      borderRadius: `${draft.logoVariations?.borderRadius ?? 14}px`,
                       background: draft.primaryColor,
                       color: '#FFFFFF',
                       display: 'flex',
@@ -621,7 +621,7 @@ export const BrandCreationWizard: React.FC<BrandCreationWizardProps> = ({
                       fontFamily: draft.headingFont
                     }}
                   >
-                    {(draft.logoVariations.symbolText || draft.brandName || 'Z').charAt(0).toUpperCase()}
+                    {(draft.logoVariations?.symbolText || draft.brandName || 'Z').charAt(0).toUpperCase()}
                   </span>
                 )}
               </div>

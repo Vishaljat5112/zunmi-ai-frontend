@@ -33,16 +33,16 @@ export const LogoDesignWorkspace: React.FC<LogoDesignWorkspaceProps> = ({
 
   const [wordmark, setWordmark] = useState(activeBrand?.brandName || 'Zunme Studio');
   const [symbolText, setSymbolText] = useState(
-    activeBrand?.logoVariations.symbolText || (activeBrand?.brandName || 'Z').charAt(0).toUpperCase()
+    activeBrand?.logoVariations?.symbolText || (activeBrand?.brandName || 'Z').charAt(0).toUpperCase()
   );
   const [fontFamily, setFontFamily] = useState(activeBrand?.headingFont || 'Inter');
-  const [fontWeight, setFontWeight] = useState<number>(activeBrand?.logoVariations.fontWeight || 800);
-  const [letterSpacing, setLetterSpacing] = useState<number>(activeBrand?.logoVariations.letterSpacing || 0);
-  const [borderRadius, setBorderRadius] = useState<number>(activeBrand?.logoVariations.borderRadius || 14);
+  const [fontWeight, setFontWeight] = useState<number>(activeBrand?.logoVariations?.fontWeight || 800);
+  const [letterSpacing, setLetterSpacing] = useState<number>(activeBrand?.logoVariations?.letterSpacing || 0);
+  const [borderRadius, setBorderRadius] = useState<number>(activeBrand?.logoVariations?.borderRadius || 14);
   const [primaryColor, setPrimaryColor] = useState(activeBrand?.primaryColor || '#6E56CF');
   const [secondaryColor, setSecondaryColor] = useState(activeBrand?.secondaryColor || '#0EA5E9');
   const [surfaceMode, setSurfaceMode] = useState<'light' | 'dark'>('light');
-  const [layout, setLayout] = useState<LogoLayoutType>(activeBrand?.logoVariations.layout || 'horizontal');
+  const [layout, setLayout] = useState<LogoLayoutType>(activeBrand?.logoVariations?.layout || 'horizontal');
   const [uploadedLogoUrl, setUploadedLogoUrl] = useState(activeBrand?.logoUrl || '');
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -50,14 +50,14 @@ export const LogoDesignWorkspace: React.FC<LogoDesignWorkspaceProps> = ({
   useEffect(() => {
     if (!activeBrand) return;
     setWordmark(activeBrand.brandName);
-    setSymbolText(activeBrand.logoVariations.symbolText || activeBrand.brandName.charAt(0).toUpperCase());
+    setSymbolText(activeBrand.logoVariations?.symbolText || activeBrand.brandName.charAt(0).toUpperCase());
     setFontFamily(activeBrand.headingFont || 'Inter');
-    setFontWeight(activeBrand.logoVariations.fontWeight || 800);
-    setLetterSpacing(activeBrand.logoVariations.letterSpacing || 0);
-    setBorderRadius(activeBrand.logoVariations.borderRadius || 14);
+    setFontWeight(activeBrand.logoVariations?.fontWeight || 800);
+    setLetterSpacing(activeBrand.logoVariations?.letterSpacing || 0);
+    setBorderRadius(activeBrand.logoVariations?.borderRadius || 14);
     setPrimaryColor(activeBrand.primaryColor || '#6E56CF');
     setSecondaryColor(activeBrand.secondaryColor || '#0EA5E9');
-    setLayout(activeBrand.logoVariations.layout || 'horizontal');
+    setLayout(activeBrand.logoVariations?.layout || 'horizontal');
     setUploadedLogoUrl(activeBrand.logoUrl || '');
   }, [activeBrand]);
 
@@ -219,8 +219,8 @@ export const LogoDesignWorkspace: React.FC<LogoDesignWorkspaceProps> = ({
           headingFont: fontFamily,
           logoUrl: uploadedLogoUrl || activeBrand.logoUrl,
           logoVariations: {
-            ...activeBrand.logoVariations,
-            lightUrl: uploadedLogoUrl || activeBrand.logoVariations.lightUrl,
+            ...(activeBrand.logoVariations || {}),
+            lightUrl: uploadedLogoUrl || activeBrand.logoVariations?.lightUrl,
             symbolText: cleanSymbol,
             layout,
             borderRadius,

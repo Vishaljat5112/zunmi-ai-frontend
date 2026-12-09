@@ -25,24 +25,24 @@ export const BrandGuidelinesPreview: React.FC<BrandGuidelinesPreviewProps> = ({
   onBrandUpdated
 }) => {
   const { showToast } = useApp();
-  const [usageNotes, setUsageNotes] = useState(activeBrand?.guidelines.usageNotes || '');
-  const [typoRules, setTypoRules] = useState(activeBrand?.guidelines.typographyRules || '');
-  const [visualRules, setVisualRules] = useState(activeBrand?.guidelines.visualIdentityRules || '');
-  const [dosText, setDosText] = useState((activeBrand?.guidelines.dos || []).join('\n'));
-  const [dontsText, setDontsText] = useState((activeBrand?.guidelines.donts || []).join('\n'));
+  const [usageNotes, setUsageNotes] = useState(activeBrand?.guidelines?.usageNotes || '');
+  const [typoRules, setTypoRules] = useState(activeBrand?.guidelines?.typographyRules || '');
+  const [visualRules, setVisualRules] = useState(activeBrand?.guidelines?.visualIdentityRules || '');
+  const [dosText, setDosText] = useState((activeBrand?.guidelines?.dos || []).join('\n'));
+  const [dontsText, setDontsText] = useState((activeBrand?.guidelines?.donts || []).join('\n'));
   const [isSaving, setIsSaving] = useState(false);
   const [isGeneratingAi, setIsGeneratingAi] = useState(false);
 
   useEffect(() => {
     if (!activeBrand) return;
-    setUsageNotes(activeBrand.guidelines.usageNotes || '');
-    setTypoRules(activeBrand.guidelines.typographyRules || '');
-    setVisualRules(activeBrand.guidelines.visualIdentityRules || '');
-    setDosText((activeBrand.guidelines.dos || []).join('\n'));
-    setDontsText((activeBrand.guidelines.donts || []).join('\n'));
+    setUsageNotes(activeBrand.guidelines?.usageNotes || '');
+    setTypoRules(activeBrand.guidelines?.typographyRules || '');
+    setVisualRules(activeBrand.guidelines?.visualIdentityRules || '');
+    setDosText((activeBrand.guidelines?.dos || []).join('\n'));
+    setDontsText((activeBrand.guidelines?.donts || []).join('\n'));
   }, [activeBrand]);
 
-  const resolvedLogo = useResolvedBrandMedia(activeBrand?.logoUrl || activeBrand?.logoVariations.lightUrl);
+  const resolvedLogo = useResolvedBrandMedia(activeBrand?.logoUrl || activeBrand?.logoVariations?.lightUrl);
 
   if (!activeBrand) {
     return (
@@ -137,8 +137,8 @@ export const BrandGuidelinesPreview: React.FC<BrandGuidelinesPreviewProps> = ({
     const swatches = [
       `Primary: ${activeBrand.primaryColor} (${hexToRgbLabel(activeBrand.primaryColor)})`,
       `Secondary: ${activeBrand.secondaryColor} (${hexToRgbLabel(activeBrand.secondaryColor)})`,
-      `Accents: ${activeBrand.accentColors.join(', ')}`,
-      `Backgrounds: ${activeBrand.backgroundColors.join(', ')}`
+      `Accents: ${(activeBrand.accentColors || []).join(', ')}`,
+      `Backgrounds: ${(activeBrand.backgroundColors || []).join(', ')}`
     ];
     swatches.forEach((line) => {
       doc.text(line, 16, y);
@@ -235,7 +235,7 @@ export const BrandGuidelinesPreview: React.FC<BrandGuidelinesPreviewProps> = ({
         {/* Color Spec */}
         <div className="glass-panel" style={{ padding: '16px', gap: '8px', display: 'flex', flexDirection: 'column' }}>
           <div style={{ fontSize: '13px', fontWeight: 800, color: '#111625' }}>3. Color Specifications</div>
-          {[activeBrand.primaryColor, activeBrand.secondaryColor, ...activeBrand.accentColors].map((hex, i) => (
+          {[activeBrand.primaryColor, activeBrand.secondaryColor, ...(activeBrand.accentColors || [])].filter(Boolean).map((hex, i) => (
             <div key={`${hex}-${i}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px' }}>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: '#1E293B' }}>
                 <span style={{ width: '16px', height: '16px', borderRadius: '4px', backgroundColor: hex, border: '1px solid rgba(0,0,0,0.12)' }} />

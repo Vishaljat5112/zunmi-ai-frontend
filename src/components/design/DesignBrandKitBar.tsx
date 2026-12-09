@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Palette, Check, X, ExternalLink, Type } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AppliedBrandKit } from '../../types/designTypes';
+import { apiClient } from '../../services/apiClient';
 
 interface DesignBrandKitBarProps {
   appliedBrand: AppliedBrandKit | null;
@@ -16,11 +17,39 @@ export const DesignBrandKitBar: React.FC<DesignBrandKitBarProps> = ({
   onClearBrand
 }) => {
   const { libraryItems, brandProfile, showToast } = useApp();
+  const [dbBrands, setDbBrands] = useState<AppliedBrandKit[]>([]);
 
-  // Read existing persisted BRAND profiles created via BusinessWorkspacePage.tsx
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .listBrands()
+      .then((res) => {
+        if (!active) return;
+        const mapped: AppliedBrandKit[] = (res.brands || []).map((b) => ({
+          sourceItemId: b.id,
+          brandName: b.brandName || 'Saved Brand',
+          tagline: b.tagline || '',
+          voiceTone: b.voiceTone || '',
+          primaryColor: b.primaryColor || '#6E56CF',
+          secondaryColor: b.secondaryColor || '#0EA5E9',
+          headingFont: b.headingFont || 'Inter',
+          bodyFont: b.bodyFont || 'Inter',
+          logoUrl: b.logoUrl || ''
+        }));
+        setDbBrands(mapped);
+      })
+      .catch(() => {
+        // Keep library fallback if brands API fails
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Merge real DB brands (brands table) with persisted BRAND profiles from library
   const savedBrandKits = useMemo<AppliedBrandKit[]>(() => {
     const brandItems = libraryItems.filter((item) => item.contentType === 'BRAND');
-    return brandItems.map((item) => {
+    const libraryKits: AppliedBrandKit[] = brandItems.map((item) => {
       const meta = (
         item.sourceMetadata && !Array.isArray(item.sourceMetadata) ? item.sourceMetadata : {}
       ) as Record<string, unknown>;
@@ -37,7 +66,10 @@ export const DesignBrandKitBar: React.FC<DesignBrandKitBarProps> = ({
         logoUrl: String(meta.logoUrl || '')
       };
     });
-  }, [libraryItems]);
+
+    const seen = new Set(dbBrands.map((b) => b.sourceItemId));
+    return [...dbBrands, ...libraryKits.filter((k) => !seen.has(k.sourceItemId))];
+  }, [dbBrands, libraryItems]);
 
   const handleToggleBrand = (kit: AppliedBrandKit) => {
     if (appliedBrand?.sourceItemId === kit.sourceItemId) {
