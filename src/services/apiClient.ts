@@ -278,6 +278,79 @@ export interface WordProcessorAiAssistResponse {
   code?: string;
 }
 
+export const DEFAULT_DEV_API_URL = 'http://localhost:5000/api';
+export const DEFAULT_REQUEST_TIMEOUT_MS = 60_000;
+
+export interface ApiEnvLike {
+  VITE_API_URL?: string;
+  DEV?: boolean;
+  PROD?: boolean;
+  MODE?: string;
+}
+
+export interface ApiRequestOptions extends RequestInit {
+  timeoutMs?: number;
+}
+
+export function resolveApiBaseUrl(env?: ApiEnvLike): {
+  baseUrl: string;
+  configurationError: string | null;
+} {
+  const envObj =
+    env ??
+    ((import.meta as unknown as { env?: ApiEnvLike }).env || {});
+  const configured =
+    typeof envObj.VITE_API_URL === 'string'
+      ? envObj.VITE_API_URL.trim().replace(/\/+$/, '')
+      : '';
+
+  if (configured) {
+    return { baseUrl: configured, configurationError: null };
+  }
+
+  const isProduction =
+    Boolean(envObj.PROD) && !envObj.DEV && envObj.MODE !== 'test';
+
+  if (isProduction) {
+    return {
+      baseUrl: '',
+      configurationError:
+        'API base URL is not configured for production (missing VITE_API_URL).'
+    };
+  }
+
+  return { baseUrl: DEFAULT_DEV_API_URL, configurationError: null };
+}
+
+function extractSafeOrigin(targetUrl: string, fallbackOrigin: string): {
+  origin: string;
+  isLocalhost: boolean;
+} {
+  const candidate = targetUrl || fallbackOrigin;
+  try {
+    const parsed = new URL(candidate);
+    const host = parsed.hostname.toLowerCase();
+    return {
+      origin: parsed.origin,
+      isLocalhost: host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]'
+    };
+  } catch {
+    const sanitized = candidate.split('?')[0].split('#')[0];
+    return {
+      origin: sanitized || 'configured backend',
+      isLocalhost: /localhost|127\.0\.0\.1|\[::1\]/i.test(sanitized)
+    };
+  }
+}
+
+function getHttpStatusFallbackMessage(status: number, statusText: string): string {
+  if (statusText) return statusText;
+  if (status === 401) return 'Authentication required or session expired (401).';
+  if (status === 403) return 'Access forbidden: insufficient permissions or blocked origin (403).';
+  if (status >= 500) return `Backend server error (${status}). Please try again shortly.`;
+  return `Request failed with status ${status}`;
+}
+
 export class ApiError extends Error {
   status: number;
   data?: unknown;
@@ -290,20 +363,22 @@ export class ApiError extends Error {
   }
 }
 
-class ApiClient {
+export class ApiClient {
   private baseUrl: string;
+  private configurationError: string | null;
 
-  constructor() {
-    const envObj = (import.meta as unknown as { env?: Record<string, string> }).env;
-    this.baseUrl = (envObj?.VITE_API_URL) || 'http://localhost:5000/api';
-    // Remove trailing slash if present
-    if (this.baseUrl.endsWith('/')) {
-      this.baseUrl = this.baseUrl.slice(0, -1);
-    }
+  constructor(env?: ApiEnvLike) {
+    const resolved = resolveApiBaseUrl(env);
+    this.baseUrl = resolved.baseUrl;
+    this.configurationError = resolved.configurationError;
   }
 
   public getBaseUrl(): string {
     return this.baseUrl;
+  }
+
+  public getConfigurationError(): string | null {
+    return this.configurationError;
   }
 
   public getToken(): string | null {
@@ -330,30 +405,143 @@ class ApiClient {
     }
   }
 
+  private async performFetch(
+    url: string,
+    fetchOptions: RequestInit,
+    timeoutMs: number
+  ): Promise<Response> {
+    const { origin, isLocalhost } = extractSafeOrigin(url, this.baseUrl);
+    const useTimeout = Number.isFinite(timeoutMs) && timeoutMs > 0 && typeof AbortController !== 'undefined';
+
+    if (!useTimeout) {
+      try {
+        return await fetch(url, fetchOptions);
+      } catch (err: unknown) {
+        if ((err as { name?: string })?.name === 'AbortError') {
+          throw err;
+        }
+        throw this.buildNetworkApiError(err, origin, isLocalhost, false);
+      }
+    }
+
+    const controller = new AbortController();
+    const externalSignal = fetchOptions.signal;
+    let timedOut = false;
+    let onExternalAbort: (() => void) | null = null;
+
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        controller.abort((externalSignal as { reason?: unknown }).reason);
+      } else {
+        onExternalAbort = () => {
+          controller.abort((externalSignal as { reason?: unknown }).reason);
+        };
+        externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+      }
+    }
+
+    const timerId = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, timeoutMs);
+
+    try {
+      return await fetch(url, {
+        ...fetchOptions,
+        signal: controller.signal
+      });
+    } catch (err: unknown) {
+      if ((err as { name?: string })?.name === 'AbortError' || controller.signal.aborted) {
+        if (timedOut) {
+          throw this.buildNetworkApiError(err, origin, isLocalhost, true);
+        }
+        throw err;
+      }
+      throw this.buildNetworkApiError(err, origin, isLocalhost, false);
+    } finally {
+      clearTimeout(timerId);
+      if (externalSignal && onExternalAbort) {
+        externalSignal.removeEventListener('abort', onExternalAbort);
+      }
+    }
+  }
+
+  private buildNetworkApiError(
+    err: unknown,
+    origin: string,
+    isLocalhost: boolean,
+    timedOut: boolean
+  ): ApiError {
+    if (timedOut) {
+      return new ApiError(
+        `Request timed out contacting backend at ${origin}. Please check your connection and try again.`,
+        0,
+        { code: 'REQUEST_TIMEOUT', targetOrigin: origin }
+      );
+    }
+
+    const rawMsg = err instanceof Error ? err.message : String(err || '');
+    const isNetworkOrCors =
+      err instanceof TypeError ||
+      /failed to fetch|networkerror|load failed|fetch failed|econnrefused|network request failed/i.test(rawMsg);
+
+    if (isNetworkOrCors) {
+      if (isLocalhost) {
+        return new ApiError(
+          `Cannot reach local backend server at ${origin}. Ensure the backend server is running and CORS allows this origin.`,
+          0,
+          { code: 'BACKEND_UNREACHABLE', targetOrigin: origin }
+        );
+      }
+      return new ApiError(
+        `Network or CORS error contacting backend at ${origin}. The backend may be unavailable, restarting, or blocking this browser origin.`,
+        0,
+        { code: 'NETWORK_OR_CORS_ERROR', targetOrigin: origin }
+      );
+    }
+
+    return new ApiError(
+      `Unexpected network failure contacting ${origin}.`,
+      0,
+      { code: 'NETWORK_ERROR', targetOrigin: origin }
+    );
+  }
+
   /**
    * Generic authenticated HTTP request
    */
-  public async request<T = unknown>(endpoint: string, options: RequestInit = {}): Promise<T> {
+  public async request<T = unknown>(endpoint: string, options: ApiRequestOptions = {}): Promise<T> {
+    if (!endpoint.startsWith('http') && this.configurationError) {
+      throw new ApiError(this.configurationError, 0, {
+        code: 'API_URL_NOT_CONFIGURED'
+      });
+    }
+
+    const { timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS, ...requestInit } = options;
     const url = endpoint.startsWith('http') ? endpoint : `${this.baseUrl}${endpoint.startsWith('/') ? '' : '/'}${endpoint}`;
     const token = this.getToken();
 
     const headers: Record<string, string> = {
       Accept: 'application/json',
-      ...((options.headers as Record<string, string>) || {})
+      ...((requestInit.headers as Record<string, string>) || {})
     };
 
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
-    if (options.body && !(options.body instanceof FormData) && !headers['Content-Type']) {
+    if (requestInit.body && !(requestInit.body instanceof FormData) && !headers['Content-Type']) {
       headers['Content-Type'] = 'application/json';
     }
 
-    const response = await fetch(url, {
-      ...options,
-      headers
-    });
+    const response = await this.performFetch(
+      url,
+      {
+        ...requestInit,
+        headers
+      },
+      timeoutMs
+    );
 
     let data: unknown;
     const contentType = response.headers.get('content-type');
@@ -368,10 +556,12 @@ class ApiClient {
     }
 
     if (!response.ok) {
+      const serverError =
+        data && typeof data === 'object' && 'error' in data && typeof (data as { error: unknown }).error === 'string'
+          ? (data as { error: string }).error.trim()
+          : '';
       const errorMsg =
-        (data && typeof data === 'object' && 'error' in data && typeof (data as { error: unknown }).error === 'string')
-          ? (data as { error: string }).error
-          : response.statusText || `Request failed with status ${response.status}`;
+        serverError || getHttpStatusFallbackMessage(response.status, response.statusText);
 
       // Automatically purge invalid/expired tokens on 401
       if (response.status === 401 && token) {

@@ -2,6 +2,27 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
 
+// On Node 25+/26+, globalThis.localStorage and sessionStorage are defined as getters
+// returning undefined unless --localstorage-file is passed, which causes Vitest's
+// populateGlobal to skip copying jsdom's Storage instances onto globalThis.
+const jsdomWindow = (globalThis as { jsdom?: { window?: Window } }).jsdom?.window;
+if (jsdomWindow) {
+  if (jsdomWindow.localStorage) {
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: jsdomWindow.localStorage,
+      configurable: true,
+      writable: true
+    });
+  }
+  if (jsdomWindow.sessionStorage) {
+    Object.defineProperty(globalThis, 'sessionStorage', {
+      value: jsdomWindow.sessionStorage,
+      configurable: true,
+      writable: true
+    });
+  }
+}
+
 if (!window.matchMedia) {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
@@ -31,4 +52,5 @@ afterEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   vi.clearAllMocks();
+  vi.restoreAllMocks();
 });
