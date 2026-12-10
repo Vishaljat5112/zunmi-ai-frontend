@@ -2105,6 +2105,66 @@ class ApiClient {
     });
   }
 
+  public async getMyOrganization(): Promise<{
+    success: boolean;
+    organization: Record<string, unknown>;
+    role: string;
+    permissions: string[];
+  }> {
+    return this.request('/organizations/me', { method: 'GET' });
+  }
+
+  public async updateMyOrganization(data: {
+    name?: string;
+    logoUrl?: string;
+    contactEmail?: string;
+    contactPhone?: string;
+    address?: string;
+    website?: string;
+    timezone?: string;
+    dateFormat?: string;
+    locale?: string;
+  }): Promise<{ success: boolean; organization: Record<string, unknown> }> {
+    return this.request('/organizations/me', {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
+  }
+
+  public async getOrganizationMembers(): Promise<{
+    success: boolean;
+    members: Array<Record<string, unknown>>;
+    role: string;
+  }> {
+    return this.request('/organizations/me/members', { method: 'GET' });
+  }
+
+  public async inviteOrganizationMember(data: {
+    email: string;
+    role: 'ADMIN' | 'EDITOR' | 'VIEWER';
+  }): Promise<{ success: boolean; member: Record<string, unknown> }> {
+    return this.request('/organizations/me/members', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  public async updateOrganizationMember(
+    memberId: string,
+    data: { role?: string; status?: string }
+  ): Promise<{ success: boolean; member: Record<string, unknown> }> {
+    return this.request(`/organizations/me/members/${encodeURIComponent(memberId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
+  }
+
+  public async removeOrganizationMember(memberId: string): Promise<{ success: boolean; id: string }> {
+    return this.request(`/organizations/me/members/${encodeURIComponent(memberId)}`, {
+      method: 'DELETE'
+    });
+  }
+
   public async getPublicCreators(
     page = 1,
     limit = 12,
