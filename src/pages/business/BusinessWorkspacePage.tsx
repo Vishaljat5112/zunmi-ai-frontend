@@ -69,6 +69,7 @@ import {
 } from '../../services/apiClient';
 import { aiService } from '../../services/aiService';
 import '../../styles/dashboard.css';
+import { TeamAndOrgSettingsPanel } from '../../components/business/TeamAndOrgSettingsPanel';
 import './BusinessWorkspacePage.css';
 
 interface CrmLead {
@@ -3596,36 +3597,11 @@ export const BusinessWorkspacePage: React.FC = () => {
         </div>
       )}
 
-      {/* Tab: Team & Access (supported status clearly stated) */}
-      {activeTab === 'Team & Access' && (
-        <div className="glass-panel">
-          <div className="future-module-banner" style={{ margin: 0 }}>
-            <div className="future-module-icon">
-              <Users size={24} color="#A78BFA" />
-            </div>
-            <div>
-              <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#FFFFFF', marginBottom: '4px' }}>
-                Multi-User Team Collaboration & Access Controls
-              </h3>
-              <p style={{ fontSize: '13px', color: 'rgba(255, 255, 255, 0.9)', lineHeight: '1.5' }}>
-                You are currently in Single-Owner Workspace mode. Multi-seat team invites and role-based permissions (RBAC) are included with the Business & Agency plan ($99/mo) and will activate upon team member invitation.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Tab: Team & Access */}
+      {activeTab === 'Team & Access' && <TeamAndOrgSettingsPanel mode="team" />}
 
       {/* Tab: Settings */}
-      {activeTab === 'Settings' && (
-        <div className="glass-panel">
-          <div className="panel-header">
-            <div className="panel-title">Business Workspace Settings</div>
-          </div>
-          <p style={{ color: '#94A3B8', fontSize: '13px' }}>
-            Manage organization defaults, currency preferences, and notification webhooks.
-          </p>
-        </div>
-      )}
+      {activeTab === 'Settings' && <TeamAndOrgSettingsPanel mode="settings" />}
 
       {/* Tab: Help & Support */}
       {activeTab === 'Help & Support' && (
