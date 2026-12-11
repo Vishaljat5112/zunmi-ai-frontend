@@ -251,9 +251,22 @@ export const CustomAgentsPage: React.FC = () => {
     }
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (selectedAgentForTest?.id) {
+      try {
+        const content = await file.text();
+        await apiClient.uploadAgentKnowledgeDocument(selectedAgentForTest.id, {
+          fileName: file.name,
+          content,
+          documentType: file.name.split('.').pop() || 'txt'
+        });
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Failed to upload knowledge file', 'error');
+        return;
+      }
+    }
     setBuilderFiles(prev => [...prev, file.name]);
     showToast(`Added persistent file: "${file.name}" to Agent Knowledge Base`, 'success');
   };

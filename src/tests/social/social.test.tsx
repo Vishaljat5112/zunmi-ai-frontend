@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { SocialSchedulerPage } from '../../pages/social/SocialSchedulerPage';
@@ -350,13 +350,11 @@ describe('Social Module (SocialSchedulerPage)', () => {
       const dateInput = modal.querySelector('input[type="date"]') as HTMLInputElement;
       const timeInput = modal.querySelector('input[type="time"]') as HTMLInputElement;
 
-      await user.type(titleInput, 'Spring Release');
-      await user.type(captionInput, 'Announcing automated workflows.');
-      await user.type(hashtagsInput, '#ZunmeAI');
-      await user.clear(dateInput);
-      await user.type(dateInput, '2026-12-20');
-      await user.clear(timeInput);
-      await user.type(timeInput, '10:15');
+      fireEvent.change(titleInput, { target: { value: 'Spring Release' } });
+      fireEvent.change(captionInput, { target: { value: 'Announcing automated workflows.' } });
+      fireEvent.change(hashtagsInput, { target: { value: '#ZunmeAI' } });
+      fireEvent.change(dateInput, { target: { value: '2026-12-20' } });
+      fireEvent.change(timeInput, { target: { value: '10:15' } });
 
       // 1st attempt: API error keeps modal open and shows error toast
       await user.click(within(modal).getByRole('button', { name: /confirm & schedule broadcast/i }));

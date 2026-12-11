@@ -3153,6 +3153,149 @@ export class ApiClient {
   ): Promise<{ success: boolean; booking: Record<string, unknown> & { id: string } }> {
     return this.request(`/b4b/bookings/${encodeURIComponent(id)}`, { method: 'GET' });
   }
+
+  public async createCrmSyncConnection(data: {
+    provider: string;
+    name: string;
+    credentials: Record<string, unknown>;
+    config?: Record<string, unknown>;
+  }): Promise<{ success: boolean; connection: Record<string, unknown> & { id: string } }> {
+    return this.request('/crm/sync/connections', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  public async getCrmSyncConnections(): Promise<{
+    success: boolean;
+    connections: Array<Record<string, unknown> & { id: string }>;
+  }> {
+    return this.request('/crm/sync/connections', { method: 'GET' });
+  }
+
+  public async getCrmSyncConnectionById(
+    id: string
+  ): Promise<{ success: boolean; connection: Record<string, unknown> & { id: string } }> {
+    return this.request(`/crm/sync/connections/${encodeURIComponent(id)}`, { method: 'GET' });
+  }
+
+  public async updateCrmSyncConnection(
+    id: string,
+    data: {
+      name?: string;
+      credentials?: Record<string, unknown>;
+      config?: Record<string, unknown>;
+    }
+  ): Promise<{ success: boolean; connection: Record<string, unknown> & { id: string } }> {
+    return this.request(`/crm/sync/connections/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify(data)
+    });
+  }
+
+  public async updateCrmSyncConnectionStatus(
+    id: string,
+    status: 'ACTIVE' | 'DISABLED'
+  ): Promise<{ success: boolean; connection: Record<string, unknown> & { id: string } }> {
+    return this.request(`/crm/sync/connections/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status })
+    });
+  }
+
+  public async getCrmSyncMappings(connectionId: string): Promise<{
+    success: boolean;
+    mappings: Array<{
+      id: string;
+      connectionId: string;
+      entityType: 'CONTACT' | 'DEAL';
+      internalField: string;
+      externalField: string;
+      isRequired: boolean;
+      createdAt: string | null;
+      updatedAt: string | null;
+    }>;
+  }> {
+    return this.request(`/crm/sync/connections/${encodeURIComponent(connectionId)}/mappings`, { method: 'GET' });
+  }
+
+  public async createCrmSyncMapping(
+    connectionId: string,
+    payload: {
+      entityType: 'CONTACT' | 'DEAL';
+      internalField: string;
+      externalField: string;
+      isRequired?: boolean;
+    }
+  ): Promise<{ success: boolean; mapping: Record<string, unknown> & { id: string } }> {
+    return this.request(`/crm/sync/connections/${encodeURIComponent(connectionId)}/mappings`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  public async updateCrmSyncMapping(
+    connectionId: string,
+    mappingId: string,
+    payload: {
+      externalField?: string;
+      isRequired?: boolean;
+    }
+  ): Promise<{ success: boolean; mapping: Record<string, unknown> & { id: string } }> {
+    return this.request(
+      `/crm/sync/connections/${encodeURIComponent(connectionId)}/mappings/${encodeURIComponent(mappingId)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify(payload)
+      }
+    );
+  }
+
+  public async deleteCrmSyncMapping(
+    connectionId: string,
+    mappingId: string
+  ): Promise<{ success: boolean; deletedId: string }> {
+    return this.request(
+      `/crm/sync/connections/${encodeURIComponent(connectionId)}/mappings/${encodeURIComponent(mappingId)}`,
+      { method: 'DELETE' }
+    );
+  }
+
+  public async getAgentKnowledgeDocuments(agentId: string): Promise<{
+    success: boolean;
+    documents: Array<{
+      id: string;
+      document_name: string;
+      document_type: string;
+      file_size: number;
+      status: string;
+      created_at: string;
+    }>;
+  }> {
+    return this.request(`/agents/${encodeURIComponent(agentId)}/knowledge`, { method: 'GET' });
+  }
+
+  public async uploadAgentKnowledgeDocument(
+    agentId: string,
+    payload: { fileName: string; content: string; documentType?: string }
+  ): Promise<{
+    success: boolean;
+    document: { id: string; agentId: string; documentName: string; chunkCount: number; status: string };
+  }> {
+    return this.request(`/agents/${encodeURIComponent(agentId)}/knowledge`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  public async deleteAgentKnowledgeDocument(
+    agentId: string,
+    docId: string
+  ): Promise<{ success: boolean; deletedId: string }> {
+    return this.request(`/agents/${encodeURIComponent(agentId)}/knowledge/${encodeURIComponent(docId)}`, {
+      method: 'DELETE'
+    });
+  }
 }
 
 export const apiClient = new ApiClient();
