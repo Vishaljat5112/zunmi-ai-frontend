@@ -13,6 +13,7 @@ import {
   HelpCircle,
   Briefcase
 } from 'lucide-react';
+import { apiClient } from '../../services/apiClient';
 
 export interface B4BAmericaBookingModalProps {
   isOpen: boolean;
@@ -44,26 +45,59 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
   const [contactPhone, setContactPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [bookingId, setBookingId] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitted(true);
-    if (onBookingConfirmed) {
-      onBookingConfirmed({
+    if (isSubmitting) return;
+
+    if (!contactName.trim() || !contactEmail.trim() || !preferredDate.trim() || !preferredTime.trim()) {
+      setSubmitError('Please fill in all required contact and schedule fields.');
+      return;
+    }
+
+    setSubmitError(null);
+    setIsSubmitting(true);
+    try {
+      const res = await apiClient.createB4bBooking({
+        brandName,
         topic,
-        date: preferredDate,
-        time: preferredTime,
+        preferredDate,
+        preferredTime,
         format,
         teamSize,
-        notes
+        contactName: contactName.trim(),
+        contactEmail: contactEmail.trim(),
+        contactPhone: contactPhone.trim() || undefined,
+        notes: notes.trim() || undefined
       });
+      setBookingId(res?.booking?.id ? String(res.booking.id) : null);
+      setIsSubmitted(true);
+      if (onBookingConfirmed) {
+        onBookingConfirmed({
+          topic,
+          date: preferredDate,
+          time: preferredTime,
+          format,
+          teamSize,
+          notes
+        });
+      }
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Failed to confirm booking. Please try again.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const resetAndClose = () => {
     setIsSubmitted(false);
+    setSubmitError(null);
+    setBookingId(null);
     onClose();
   };
 
@@ -445,12 +479,30 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
                 </span>
               </div>
 
+              {submitError && (
+                <div
+                  role="alert"
+                  style={{
+                    background: '#FEF2F2',
+                    border: '1px solid #FECACA',
+                    color: '#B91C1C',
+                    borderRadius: '8px',
+                    padding: '10px 12px',
+                    fontSize: '12px',
+                    fontWeight: 600
+                  }}
+                >
+                  {submitError}
+                </div>
+              )}
+
               {/* Action Buttons */}
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
                 <button
                   type="button"
                   className="btn btn-outline"
                   onClick={resetAndClose}
+                  disabled={isSubmitting}
                   style={{ fontSize: '13px' }}
                 >
                   Cancel
@@ -458,6 +510,7 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
                 <button
                   type="submit"
                   className="btn btn-primary"
+                  disabled={isSubmitting}
                   style={{
                     background: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
                     borderColor: '#059669',
@@ -465,11 +518,12 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
                     fontWeight: '800',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '6px'
+                    gap: '6px',
+                    opacity: isSubmitting ? 0.7 : 1
                   }}
                 >
                   <Calendar size={14} />
-                  <span>Confirm Training Booking</span>
+                  <span>{isSubmitting ? 'Confirming...' : 'Confirm Training Booking'}</span>
                 </button>
               </div>
             </form>
