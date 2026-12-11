@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Eye,
@@ -33,7 +33,7 @@ interface PersonaRole {
 }
 
 export const LoginPage: React.FC = () => {
-  const { login, loginWithRole } = useApp();
+  const { login, loginWithRole, user } = useApp();
   const navigate = useNavigate();
 
   // Exactly the 6 dashboards from the original modal shown in Image 2
@@ -113,6 +113,29 @@ export const LoginPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  const USER_WORKSPACE_PATHS = new Set([
+    '/user/home',
+    '/business/overview',
+    '/social/calendar',
+    '/ads/overview'
+  ]);
+
+  const getRoleRedirectPath = (role?: string): string => {
+    const normalized = String(role || '').toUpperCase();
+    if (normalized === 'SUPER_ADMIN') return '/super-admin/dashboard';
+    if (normalized === 'ADMIN' || normalized === 'CUSTOMER_ADMIN') return '/admin/dashboard';
+    if (selectedPersona?.role === 'USER' && USER_WORKSPACE_PATHS.has(selectedPersona.path)) {
+      return selectedPersona.path;
+    }
+    return '/user/home';
+  };
+
+  useEffect(() => {
+    if (user && user.role) {
+      navigate(getRoleRedirectPath(user.role), { replace: true });
+    }
+  }, [user, navigate]);
+
   const handleSelectPersona = (persona: PersonaRole) => {
     setSelectedPersona(persona);
     setEmail(persona.email);
@@ -126,8 +149,8 @@ export const LoginPage: React.FC = () => {
     try {
       const success = await login(email, password);
       setIsLoading(false);
-      if (success) {
-        navigate(selectedPersona.path);
+      if (success && user?.role) {
+        navigate(getRoleRedirectPath(user.role), { replace: true });
       }
     } catch (err: unknown) {
       setIsLoading(false);
@@ -295,6 +318,13 @@ export const LoginPage: React.FC = () => {
                 <ArrowRight size={16} />
               </button>
             </form>
+
+            <div className="energy-auth-switch" style={{ marginTop: '14px', textAlign: 'center', fontSize: '0.875rem', color: 'var(--text-secondary, #94a3b8)' }}>
+              Don&apos;t have an account?{' '}
+              <NavLink to="/register" style={{ color: 'var(--accent-primary, #6366f1)', fontWeight: 600, textDecoration: 'none' }}>
+                Sign Up
+              </NavLink>
+            </div>
 
             <div className="energy-card-footer">
               <div className="energy-footer-badge">
