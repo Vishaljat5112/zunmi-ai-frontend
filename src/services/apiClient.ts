@@ -3117,6 +3117,42 @@ export class ApiClient {
       body: JSON.stringify(params)
     });
   }
+
+  public async createB4bBooking(data: {
+    brandName?: string;
+    topic: string;
+    preferredDate: string;
+    preferredTime: string;
+    format: 'VIDEO' | 'PHONE' | 'GROUP';
+    teamSize: string;
+    contactName: string;
+    contactEmail: string;
+    contactPhone?: string;
+    notes?: string;
+    idempotencyKey?: string;
+  }): Promise<{ success: boolean; duplicate?: boolean; booking: Record<string, unknown> & { id: string } }> {
+    return this.request('/b4b/bookings', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  public async getB4bBookings(params?: {
+    limit?: number;
+    offset?: number;
+  }): Promise<{ success: boolean; bookings: Array<Record<string, unknown>> }> {
+    const qs = new URLSearchParams();
+    if (params?.limit) qs.set('limit', String(params.limit));
+    if (params?.offset) qs.set('offset', String(params.offset));
+    const query = qs.toString();
+    return this.request(`/b4b/bookings${query ? `?${query}` : ''}`, { method: 'GET' });
+  }
+
+  public async getB4bBookingById(
+    id: string
+  ): Promise<{ success: boolean; booking: Record<string, unknown> & { id: string } }> {
+    return this.request(`/b4b/bookings/${encodeURIComponent(id)}`, { method: 'GET' });
+  }
 }
 
 export const apiClient = new ApiClient();
