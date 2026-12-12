@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { aiService } from '../../services/aiService';
+import { apiClient } from '../../services/apiClient';
 import './CustomAgentsPage.css';
 
 export interface CustomAgent {
