@@ -869,81 +869,128 @@ export const ZunmeAdsPage: React.FC = () => {
                   border: '1px solid #E8ECF5',
                   borderRadius: '14px',
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: '16px'
+                  flexDirection: 'column',
+                  gap: '14px'
                 }}
               >
-                <div style={{ flex: 1, minWidth: '260px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-                    <span className={`badge ${camp.status === 'ACTIVE' ? 'badge-success' : 'badge-neutral'}`}>
-                      {camp.status}
-                    </span>
-                    {/* Part 1: Pricing Model Badge */}
-                    <span
-                      style={{
-                        fontSize: '11px',
-                        fontWeight: '800',
-                        color: camp.pricingModel === 'PPC' ? '#0284C7' : '#D97706',
-                        background: camp.pricingModel === 'PPC' ? '#E0F2FE' : '#FEF3C7',
-                        padding: '2px 8px',
-                        borderRadius: '6px'
-                      }}
-                    >
-                      {camp.pricingModel} ({camp.pricingModel === 'PPC' ? 'Pay Per Click' : 'Pay Per 1,000 Views'})
-                    </span>
-                    <span
-                      style={{
-                        fontSize: '11px',
-                        fontWeight: '700',
-                        color: '#6E56CF',
-                        background: '#EFEBFC',
-                        padding: '2px 8px',
-                        borderRadius: '6px'
-                      }}
-                    >
-                      {camp.typeLabel}
-                    </span>
-                    {/* Part 6: Quality Score & Ad Rank badge */}
-                    <span
-                      style={{
-                        fontSize: '11px',
-                        fontWeight: '700',
-                        color: '#059669',
-                        background: '#E8F8F0',
-                        padding: '2px 8px',
-                        borderRadius: '6px'
-                      }}
-                    >
-                      QS: {camp.qualityScore.overall}/10 • Ad Rank: {camp.adRank}
-                    </span>
-                  </div>
-
-                  <h3 style={{ fontSize: '15.5px', fontWeight: '800', color: '#111625', margin: '0 0 4px 0' }}>
-                    {camp.name}
-                  </h3>
-                  <p style={{ fontSize: '12.5px', color: '#5F6B85', margin: 0 }}>
-                    "{camp.headline}" &rarr;{' '}
-                    <span style={{ color: '#0284C7', textDecoration: 'underline' }}>{camp.destinationUrl}</span>
-                  </p>
-
-                  <div style={{ display: 'flex', gap: '6px', marginTop: '8px', flexWrap: 'wrap' }}>
-                    {camp.targetKeywords.map((kw, i) => (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '12px'
+                  }}
+                >
+                  <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+                      <span className={`badge ${camp.status === 'ACTIVE' ? 'badge-success' : 'badge-neutral'}`} style={{ whiteSpace: 'nowrap' }}>
+                        {camp.status}
+                      </span>
+                      {/* Part 1: Pricing Model Badge */}
                       <span
-                        key={i}
                         style={{
-                          fontSize: '10.5px',
-                          background: '#FFFFFF',
-                          border: '1px solid #E8ECF5',
-                          padding: '2px 6px',
-                          borderRadius: '4px',
-                          color: '#5F6B85'
+                          fontSize: '11px',
+                          fontWeight: '800',
+                          color: camp.pricingModel === 'PPC' ? '#0284C7' : '#D97706',
+                          background: camp.pricingModel === 'PPC' ? '#E0F2FE' : '#FEF3C7',
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                          whiteSpace: 'nowrap'
                         }}
                       >
-                        #{kw}
+                        {camp.pricingModel} ({camp.pricingModel === 'PPC' ? 'Pay Per Click' : 'Pay Per 1,000 Views'})
                       </span>
-                    ))}
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: '700',
+                          color: '#6E56CF',
+                          background: '#EFEBFC',
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        {camp.typeLabel}
+                      </span>
+                      {/* Part 6: Quality Score & Ad Rank badge */}
+                      <span
+                        style={{
+                          fontSize: '11px',
+                          fontWeight: '700',
+                          color: '#059669',
+                          background: '#E8F8F0',
+                          padding: '2px 8px',
+                          borderRadius: '6px',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        QS: {camp.qualityScore.overall}/10 • Ad Rank: {camp.adRank}
+                      </span>
+                    </div>
+
+                    <h3 style={{ fontSize: '15.5px', fontWeight: '800', color: '#111625', margin: '0 0 4px 0' }}>
+                      {camp.name}
+                    </h3>
+                    <p style={{ fontSize: '12.5px', color: '#5F6B85', margin: 0, overflowWrap: 'anywhere' }}>
+                      "{camp.headline}" &rarr;{' '}
+                      <span style={{ color: '#0284C7', textDecoration: 'underline' }}>{camp.destinationUrl}</span>
+                    </p>
+
+                    {camp.targetKeywords.length > 0 && (
+                      <div style={{ display: 'flex', gap: '6px', marginTop: '8px', flexWrap: 'wrap' }}>
+                        {camp.targetKeywords.map((kw, i) => (
+                          <span
+                            key={i}
+                            style={{
+                              fontSize: '10.5px',
+                              background: '#FFFFFF',
+                              border: '1px solid #E8ECF5',
+                              padding: '2px 6px',
+                              borderRadius: '4px',
+                              color: '#5F6B85'
+                            }}
+                          >
+                            #{kw}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Action Controls */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                    <button
+                      className={`btn btn-sm ${camp.status === 'ACTIVE' ? 'btn-outline' : 'btn-primary'}`}
+                      onClick={() => handleToggleStatus(camp.id)}
+                      title={camp.status === 'ACTIVE' ? 'Pause Campaign' : 'Resume Campaign'}
+                    >
+                      {camp.status === 'ACTIVE' ? <Pause size={14} /> : <Play size={14} />}
+                      <span>{camp.status === 'ACTIVE' ? 'Pause' : 'Activate'}</span>
+                    </button>
+
+                    <button
+                      className="btn btn-sm btn-outline"
+                      onClick={() =>
+                        showToast(
+                          `Campaign "${camp.name}": Conversions: ${camp.conversions}, ROAS: ${camp.roas}x, Quality Score: ${camp.qualityScore.overall}/10`,
+                          'info'
+                        )
+                      }
+                      title="View drilldown metrics"
+                    >
+                      <BarChart2 size={14} />
+                    </button>
+
+                    <button
+                      className="btn btn-sm btn-outline"
+                      style={{ color: '#E11D48', borderColor: '#FEECEB' }}
+                      onClick={() => handleDeleteCampaign(camp.id)}
+                      title="Delete campaign"
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </div>
                 </div>
 
@@ -951,80 +998,50 @@ export const ZunmeAdsPage: React.FC = () => {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(75px, 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(105px, 1fr))',
                     gap: '12px',
                     textAlign: 'center',
+                    padding: '12px 14px',
+                    background: '#FFFFFF',
+                    border: '1px solid #E8ECF5',
+                    borderRadius: '10px',
                     width: '100%',
-                    maxWidth: '520px'
+                    boxSizing: 'border-box'
                   }}
                 >
                   <div>
-                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block' }}>Monthly Cap</span>
+                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block', marginBottom: '2px' }}>Monthly Cap</span>
                     <strong style={{ fontSize: '13px', color: '#111625' }}>${camp.monthlyBudgetCap}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block' }}>Spent</span>
+                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block', marginBottom: '2px' }}>Spent</span>
                     <strong style={{ fontSize: '13px', color: '#111625' }}>${camp.spent.toFixed(1)}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block' }}>Impressions</span>
+                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block', marginBottom: '2px' }}>Impressions</span>
                     <strong style={{ fontSize: '13px', color: '#111625' }}>{camp.impressions.toLocaleString()}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block' }}>Clicks (CTR)</span>
+                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block', marginBottom: '2px' }}>Clicks (CTR)</span>
                     <strong style={{ fontSize: '13px', color: '#0284C7' }}>
                       {camp.clicks} ({camp.ctr}%)
                     </strong>
                   </div>
                   {/* Part 8: Conversions, CVR, CPA, ROAS */}
                   <div>
-                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block' }}>Conversions</span>
+                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block', marginBottom: '2px' }}>Conversions</span>
                     <strong style={{ fontSize: '13px', color: '#059669' }}>
                       {camp.conversions} ({camp.cvr}%)
                     </strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block' }}>CPA ($)</span>
+                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block', marginBottom: '2px' }}>CPA ($)</span>
                     <strong style={{ fontSize: '13px', color: '#D97706' }}>${camp.cpa.toFixed(2)}</strong>
                   </div>
                   <div>
-                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block' }}>ROAS / ROI</span>
+                    <span style={{ fontSize: '10.5px', color: '#8C97B0', display: 'block', marginBottom: '2px' }}>ROAS / ROI</span>
                     <strong style={{ fontSize: '13px', color: '#059669' }}>{camp.roas}x ({camp.roas * 100}%)</strong>
                   </div>
-                </div>
-
-                {/* Action Controls */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <button
-                    className={`btn btn-sm ${camp.status === 'ACTIVE' ? 'btn-outline' : 'btn-primary'}`}
-                    onClick={() => handleToggleStatus(camp.id)}
-                    title={camp.status === 'ACTIVE' ? 'Pause Campaign' : 'Resume Campaign'}
-                  >
-                    {camp.status === 'ACTIVE' ? <Pause size={14} /> : <Play size={14} />}
-                    <span>{camp.status === 'ACTIVE' ? 'Pause' : 'Activate'}</span>
-                  </button>
-
-                  <button
-                    className="btn btn-sm btn-outline"
-                    onClick={() =>
-                      showToast(
-                        `Campaign "${camp.name}": Conversions: ${camp.conversions}, ROAS: ${camp.roas}x, Quality Score: ${camp.qualityScore.overall}/10`,
-                        'info'
-                      )
-                    }
-                    title="View drilldown metrics"
-                  >
-                    <BarChart2 size={14} />
-                  </button>
-
-                  <button
-                    className="btn btn-sm btn-outline"
-                    style={{ color: '#E11D48', borderColor: '#FEECEB' }}
-                    onClick={() => handleDeleteCampaign(camp.id)}
-                    title="Delete campaign"
-                  >
-                    <Trash2 size={14} />
-                  </button>
                 </div>
               </div>
             ))}
