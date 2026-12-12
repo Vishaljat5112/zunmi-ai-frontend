@@ -308,10 +308,6 @@ export const App: React.FC = () => {
           {/* Authenticated Ads Manager Workspace */}
           <Route path="/ads" element={<AppShell />}>
             <Route index element={<ZunmeAdsPage />} />
-            <Route path="dashboard" element={<ZunmeAdsPage />} />
-            <Route path="overview" element={<ZunmeAdsPage />} />
-            <Route path="campaigns" element={<ZunmeAdsPage />} />
-            <Route path="create-campaign" element={<ZunmeAdsPage />} />
             <Route path="onboarding" element={<AdOnboardingWizard />} />
             <Route path="formats" element={<AdFormatBuildersPage />} />
             <Route path="format-builders" element={<AdFormatBuildersPage />} />
