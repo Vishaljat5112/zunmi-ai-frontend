@@ -23,6 +23,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { aiService } from '../../services/aiService';
 import { parseUnifiedDiff, ParsedGitDiff, MAX_DIFF_BYTES } from '../../utils/unifiedDiffParser';
+import './CodingDevStudioPage.css';
 
 interface DiffLine {
   type: 'addition' | 'deletion' | 'context';
@@ -379,7 +380,8 @@ export const CodingDevStudioPage: React.FC = () => {
                 borderRadius: '8px',
                 border: '1px solid #E2E8F0',
                 background: '#F8FAFC',
-                color: '#0F172A'
+                color: '#0F172A',
+                boxSizing: 'border-box'
               }}
             />
             {diffError && (
