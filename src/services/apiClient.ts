@@ -1717,6 +1717,7 @@ export class ApiClient {
     scheduledDate: string;
     scheduledTime?: string;
     status?: string;
+    targetAccountIds?: Record<string, string>;
   }): Promise<{ success: boolean; post: Record<string, unknown> }> {
     return this.request('/social/posts', {
       method: 'POST',
@@ -1740,6 +1741,7 @@ export class ApiClient {
       status?: string;
       scheduledDate?: string;
       scheduledTime?: string;
+      targetAccountIds?: Record<string, string>;
     }
   ): Promise<{ success: boolean; id: string; post?: Record<string, unknown> }> {
     return this.request(`/social/posts/${encodeURIComponent(id)}`, {
@@ -1750,6 +1752,31 @@ export class ApiClient {
 
   public async deleteSocialPost(id: string): Promise<{ success: boolean; id: string }> {
     return this.request(`/social/posts/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  }
+
+  public async publishSocialPost(
+    id: string,
+    options?: {
+      targetAccountIds?: Record<string, string>;
+      platforms?: string[];
+      retryFailedOnly?: boolean;
+    }
+  ): Promise<{
+    success: boolean;
+    post?: Record<string, unknown>;
+    results?: Array<{
+      platform: string;
+      status: 'PUBLISHED' | 'FAILED';
+      externalPostId?: string | null;
+      externalPostUrl?: string | null;
+      error?: string | null;
+    }>;
+    error?: string;
+  }> {
+    return this.request(`/social/posts/${encodeURIComponent(id)}/publish`, {
+      method: 'POST',
+      body: JSON.stringify(options || {})
+    });
   }
 
   public async getSocialAnalytics(params?: {

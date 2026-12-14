@@ -71,6 +71,7 @@ import { AdminUserManagementPage } from './pages/admin/AdminUserManagementPage';
 import { AdminAIToolsPage } from './pages/admin/AdminAIToolsPage';
 import { AdminAIWarehousePage } from './pages/admin/AdminAIWarehousePage';
 import { AdminCreatorManagementPage } from './pages/admin/AdminCreatorManagementPage';
+import { AdminSocialApprovalsPage } from './pages/admin/AdminSocialApprovalsPage';
 import { AdminSEOMarketingPage } from './pages/admin/AdminSEOMarketingPage';
 import { AdminReportsPage } from './pages/admin/AdminReportsPage';
 import { AdminSupportModerationPage } from './pages/admin/AdminSupportModerationPage';
@@ -349,6 +350,7 @@ export const App: React.FC = () => {
             <Route path="tools" element={<AdminAIToolsPage />} />
             <Route path="warehouse" element={<AdminAIWarehousePage />} />
             <Route path="creators" element={<AdminCreatorManagementPage />} />
+            <Route path="social-approvals" element={<AdminSocialApprovalsPage />} />
             <Route path="seo-marketing" element={<AdminSEOMarketingPage />} />
             <Route path="reports" element={<AdminReportsPage />} />
             <Route path="support" element={<AdminSupportModerationPage />} />

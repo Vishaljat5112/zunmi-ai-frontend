@@ -78,6 +78,18 @@ interface ScheduledPost {
   reviewerName?: string | null;
   campaignId?: string | null;
   campaignName?: string | null;
+  externalPostId?: string | null;
+  externalPostUrl?: string | null;
+  publishError?: string | null;
+  publishedAt?: string | null;
+  targetAccountIds?: Record<string, string> | null;
+  platformPublishResults?: Array<{
+    platform: string;
+    status: 'PUBLISHED' | 'FAILED' | 'PENDING';
+    externalPostId?: string | null;
+    externalPostUrl?: string | null;
+    error?: string | null;
+  }>;
   optimalScore?: number;
   engagementStats?: {
     impressions: number;
@@ -110,7 +122,13 @@ interface ConnectedAccount {
 }
 
 export const SocialSchedulerPage: React.FC = () => {
-  const { showToast } = useApp();
+  const { showToast, user } = useApp();
+
+  const getReviewerDisplayLabel = (post: ScheduledPost): string => {
+    if (post.reviewerName) return post.reviewerName;
+    if (post.approvalStatus === 'PENDING_APPROVAL') return 'Admin Approval';
+    return 'Admin';
+  };
   const { section } = useParams<{ section?: string }>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -261,7 +279,31 @@ export const SocialSchedulerPage: React.FC = () => {
       creatorName: p.creator_name ? String(p.creator_name) : (p.creator_email ? String(p.creator_email) : null),
       reviewerName: p.reviewer_name ? String(p.reviewer_name) : (p.reviewer_email ? String(p.reviewer_email) : null),
       campaignId: p.campaign_id ? String(p.campaign_id) : null,
-      campaignName: p.campaign_name ? String(p.campaign_name) : null
+      campaignName: p.campaign_name ? String(p.campaign_name) : null,
+      externalPostId: p.external_post_id ? String(p.external_post_id) : null,
+      externalPostUrl: p.external_post_url ? String(p.external_post_url) : null,
+      publishError: p.publish_error ? String(p.publish_error) : null,
+      publishedAt: p.published_at ? String(p.published_at) : null,
+      targetAccountIds: (() => {
+        const raw = p.target_account_ids || p.target_accounts_json;
+        if (!raw) return null;
+        if (typeof raw === 'object') return raw as Record<string, string>;
+        if (typeof raw === 'string') {
+          try { return JSON.parse(raw) as Record<string, string>; } catch { return null; }
+        }
+        return null;
+      })(),
+      platformPublishResults: (() => {
+        const raw = p.platform_publish_results || p.publish_results_json;
+        if (Array.isArray(raw)) return raw as ScheduledPost['platformPublishResults'];
+        if (typeof raw === 'string') {
+          try {
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? (parsed as ScheduledPost['platformPublishResults']) : undefined;
+          } catch { return undefined; }
+        }
+        return undefined;
+      })()
     };
   };
 
@@ -940,6 +982,8 @@ export const SocialSchedulerPage: React.FC = () => {
   const [composeContent, setComposeContent] = useState('');
   const [composeHashtags, setComposeHashtags] = useState('');
   const [selectedPlatforms, setSelectedPlatforms] = useState<SocialPlatform[]>(['instagram', 'facebook', 'linkedin']);
+  const [targetAccountIds, setTargetAccountIds] = useState<Record<string, string>>({});
+  const [publishingPostIds, setPublishingPostIds] = useState<Record<string, boolean>>({});
   const [scheduledDate, setScheduledDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [scheduledTime, setScheduledTime] = useState('09:30');
   const [hasMediaAttachment, setHasMediaAttachment] = useState(false);
@@ -1438,6 +1482,14 @@ export const SocialSchedulerPage: React.FC = () => {
       ? `${composeContent.trim()}\n\n${composeHashtags.trim()}`
       : composeContent.trim();
 
+    if (targetStatus === 'SCHEDULED') {
+      const scheduledLocal = new Date(`${scheduledDate}T${scheduledTime || '09:00'}:00`);
+      if (Number.isNaN(scheduledLocal.getTime()) || scheduledLocal.getTime() < Date.now() - 60_000) {
+        showToast('Scheduled date and time cannot be in the past.', 'error');
+        return;
+      }
+    }
+
     const finalTitle = composeTitle.trim() || composeContent.trim().slice(0, 36) + (composeContent.trim().length > 36 ? '...' : '');
     const primaryPlatform = selectedPlatforms[0] || 'instagram';
 
@@ -1457,7 +1509,8 @@ export const SocialSchedulerPage: React.FC = () => {
           mediaUrl,
           mediaType,
           clearMedia: !hasMediaAttachment,
-          status: targetStatus
+          status: targetStatus,
+          targetAccountIds: Object.keys(targetAccountIds).length > 0 ? targetAccountIds : undefined
         });
         if (!res.success) {
           throw new Error('Failed to update post');
@@ -1482,7 +1535,8 @@ export const SocialSchedulerPage: React.FC = () => {
           mediaType,
           scheduledDate,
           scheduledTime,
-          status: targetStatus
+          status: targetStatus,
+          targetAccountIds: Object.keys(targetAccountIds).length > 0 ? targetAccountIds : undefined
         });
         if (!res.success) {
           throw new Error('Failed to create post');
@@ -1581,40 +1635,7 @@ export const SocialSchedulerPage: React.FC = () => {
     try {
       const res = await apiClient.getSocialPosts();
       if (Array.isArray(res.posts)) {
-        const dbPosts: ScheduledPost[] = res.posts.map((p) => {
-          let parsedPlatforms: SocialPlatform[] = [String(p.platform || 'linkedin').toLowerCase() as SocialPlatform];
-          if (typeof p.platforms_json === 'string' && p.platforms_json.trim()) {
-            try {
-              const arr = JSON.parse(p.platforms_json);
-              if (Array.isArray(arr) && arr.length > 0) {
-                parsedPlatforms = arr.map((item) => String(item).toLowerCase() as SocialPlatform);
-              }
-            } catch {}
-          }
-          const rawStatus = String(p.status || 'SCHEDULED').toUpperCase();
-          const normalizedStatus: ScheduledPost['status'] =
-            rawStatus === 'PUBLISHED'
-              ? 'PUBLISHED'
-              : rawStatus === 'DRAFT'
-                ? 'DRAFT'
-                : rawStatus === 'FAILED'
-                  ? 'FAILED'
-                  : 'SCHEDULED';
-
-          return {
-            id: String(p.id),
-            title: String(p.title || ''),
-            content: String(p.content || ''),
-            platforms: parsedPlatforms,
-            scheduledDate: String(p.scheduled_date || formatLocalDateStr(new Date())).split('T')[0],
-            scheduledTime: String(p.scheduled_time || '09:00'),
-            status: normalizedStatus,
-            hasMedia: Boolean(p.has_media),
-            attachmentId: p.attachment_id ? String(p.attachment_id) : null,
-            mediaUrl: p.media_url ? String(p.media_url) : null,
-            mediaType: p.media_type === 'video' ? 'video' : (p.has_media ? 'image' : undefined)
-          };
-        });
+        const dbPosts: ScheduledPost[] = res.posts.map((p) => mapRawDbPost(p as Record<string, unknown>));
         setPosts(dbPosts);
       }
     } finally {
@@ -1682,12 +1703,54 @@ export const SocialSchedulerPage: React.FC = () => {
   }, []);
 
   // Publish Now: external OAuth publishing is not configured locally
-  const handlePublishNow = async (id: string) => {
+  const isPostPublishEligible = (post: ScheduledPost): { eligible: boolean; reason?: string } => {
+    if (post.status === 'PUBLISHED') {
+      return { eligible: false, reason: 'Post is already published.' };
+    }
+    const ap = post.approvalStatus || 'DRAFT';
+    if (ap === 'PENDING_APPROVAL') {
+      return { eligible: false, reason: 'Post is pending approval and cannot be published yet.' };
+    }
+    if (ap === 'REJECTED' || ap === 'CHANGES_REQUESTED') {
+      return { eligible: false, reason: 'Post requires edits and re-approval before publishing.' };
+    }
+    if (ap === 'DRAFT') {
+      return { eligible: false, reason: 'Submit post for approval and obtain approval before publishing.' };
+    }
+    return { eligible: true };
+  };
+
+  const handlePublishNow = async (post: ScheduledPost, options?: { retryFailedOnly?: boolean }) => {
+    const check = isPostPublishEligible(post);
+    if (!check.eligible) {
+      showToast(check.reason || 'Post is not eligible for publishing.', 'warning');
+      return;
+    }
+    setPublishingPostIds((prev) => ({ ...prev, [post.id]: true }));
     try {
-      await apiClient.updateSocialPost(id, { status: 'SCHEDULED' });
+      const res = await apiClient.publishSocialPost(post.id, {
+        targetAccountIds: post.targetAccountIds || (Object.keys(targetAccountIds).length > 0 ? targetAccountIds : undefined),
+        retryFailedOnly: Boolean(options?.retryFailedOnly)
+      });
       await refreshPosts();
-    } catch {}
-    showToast('External social OAuth publishing is not configured locally. Post remains saved as Scheduled in MySQL.', 'warning');
+      const failedCount = (res.results || []).filter((r) => r.status === 'FAILED').length;
+      const publishedCount = (res.results || []).filter((r) => r.status === 'PUBLISHED').length;
+      if (res.success && failedCount === 0) {
+        showToast(
+          publishedCount > 0 ? `Published to ${publishedCount} platform(s) successfully.` : 'Post published successfully.',
+          'success'
+        );
+      } else if (publishedCount > 0 && failedCount > 0) {
+        showToast(`Published to ${publishedCount} platform(s), ${failedCount} failed. Check error details to retry.`, 'warning');
+      } else {
+        showToast(res.error || 'Publishing failed. Review error details and retry.', 'error');
+      }
+    } catch (err) {
+      await refreshPosts().catch(() => {});
+      showToast(err instanceof Error ? err.message : 'Publishing endpoint unavailable or failed.', 'error');
+    } finally {
+      setPublishingPostIds((prev) => ({ ...prev, [post.id]: false }));
+    }
   };
 
   // Delete Post
@@ -1786,8 +1849,13 @@ export const SocialSchedulerPage: React.FC = () => {
     });
   }, [posts, platformFilter, statusFilter, calendarSearch]);
 
-  const queuedPosts = filteredPosts.filter((p) => p.status === 'SCHEDULED');
+  const queuedPosts = filteredPosts.filter((p) => {
+    if (p.status !== 'SCHEDULED' || p.approvalStatus !== 'APPROVED') return false;
+    const dt = new Date(`${p.scheduledDate}T${p.scheduledTime || '09:00'}:00`);
+    return !Number.isNaN(dt.getTime()) && dt.getTime() >= Date.now() - 60_000;
+  });
   const draftPosts = filteredPosts.filter((p) => p.status === 'DRAFT');
+  const failedPosts = filteredPosts.filter((p) => p.status === 'FAILED');
   const publishedPosts = filteredPosts.filter((p) => p.status === 'PUBLISHED');
 
   // Calendar cells generation for responsive monthly calendar
@@ -2661,12 +2729,97 @@ export const SocialSchedulerPage: React.FC = () => {
                       </p>
                       {(post.creatorName || post.reviewerName) && (
                         <div style={{ fontSize: '11px', color: '#64748B', marginTop: '6px' }}>
-                          Creator: {post.creatorName || 'Owner'} • Reviewer: {post.reviewerName || 'Unassigned'}
+                          Creator: {post.creatorName || 'Owner'} • Reviewer: {getReviewerDisplayLabel(post)}
+                        </div>
+                      )}
+
+                      {/* Platform-wise Publishing Status & External URL/ID */}
+                      {(post.platformPublishResults?.length || post.externalPostId || post.externalPostUrl || post.status === 'PUBLISHED' || post.status === 'FAILED') && (
+                        <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+                          <span
+                            style={{
+                              fontSize: '10px',
+                              fontWeight: '800',
+                              padding: '2px 8px',
+                              borderRadius: '999px',
+                              background: post.status === 'PUBLISHED' ? '#ECFDF5' : post.status === 'FAILED' ? '#FEF2F2' : '#EEF2FF',
+                              color: post.status === 'PUBLISHED' ? '#059669' : post.status === 'FAILED' ? '#DC2626' : '#4F46E5'
+                            }}
+                          >
+                            {post.status}
+                          </span>
+                          {post.platformPublishResults?.map((pr) => (
+                            <span
+                              key={pr.platform}
+                              style={{
+                                fontSize: '11px',
+                                fontWeight: '700',
+                                padding: '2px 8px',
+                                borderRadius: '6px',
+                                background: pr.status === 'PUBLISHED' ? '#ECFDF5' : pr.status === 'FAILED' ? '#FEF2F2' : '#F1F5F9',
+                                color: pr.status === 'PUBLISHED' ? '#047857' : pr.status === 'FAILED' ? '#B91C1C' : '#475569',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: '4px'
+                              }}
+                              title={pr.error || undefined}
+                            >
+                              {getPlatformLabel(pr.platform as SocialPlatform)}: {pr.status}
+                              {pr.externalPostUrl && (
+                                <a href={pr.externalPostUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', display: 'inline-flex', alignItems: 'center' }}>
+                                  <ExternalLink size={11} />
+                                </a>
+                              )}
+                            </span>
+                          ))}
+                          {post.externalPostId && (
+                            <span style={{ fontSize: '11px', color: '#475569', fontFamily: 'monospace' }}>
+                              ID: {post.externalPostId}
+                            </span>
+                          )}
+                          {post.externalPostUrl && (
+                            <a
+                              href={post.externalPostUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ fontSize: '11px', fontWeight: '700', color: '#6E56CF', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                            >
+                              <span>View Live Post</span>
+                              <ExternalLink size={11} />
+                            </a>
+                          )}
+                        </div>
+                      )}
+
+                      {(post.publishError || post.platformPublishResults?.some((r) => r.error)) && (
+                        <div
+                          role="alert"
+                          style={{
+                            marginTop: '8px',
+                            padding: '8px 10px',
+                            borderRadius: '8px',
+                            background: '#FEF2F2',
+                            border: '1px solid #FECACA',
+                            color: '#B91C1C',
+                            fontSize: '12px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '6px'
+                          }}
+                        >
+                          <AlertCircle size={14} style={{ flexShrink: 0 }} />
+                          <span>
+                            {post.publishError ||
+                              post.platformPublishResults
+                                ?.filter((r) => r.error)
+                                .map((r) => `${getPlatformLabel(r.platform as SocialPlatform)}: ${r.error}`)
+                                .join(' | ')}
+                          </span>
                         </div>
                       )}
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <button
                         type="button"
                         className="btn btn-sm btn-outline"
@@ -2676,14 +2829,35 @@ export const SocialSchedulerPage: React.FC = () => {
                         <ShieldCheck size={13} />
                         <span>Approval</span>
                       </button>
-                      <button
-                        className="btn btn-sm btn-primary"
-                        onClick={() => handlePublishNow(post.id)}
-                        title="Publish immediately to all selected channels"
-                      >
-                        <Send size={13} />
-                        <span>Publish Now</span>
-                      </button>
+                      {(() => {
+                        const elig = isPostPublishEligible(post);
+                        const isPub = Boolean(publishingPostIds[post.id]);
+                        const hasFailure = post.status === 'FAILED' || Boolean(post.platformPublishResults?.some((r) => r.status === 'FAILED'));
+                        return hasFailure ? (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primary"
+                            style={{ background: '#DC2626', borderColor: '#DC2626' }}
+                            disabled={!elig.eligible || isPub}
+                            onClick={() => handlePublishNow(post, { retryFailedOnly: true })}
+                            title={elig.reason || 'Retry publishing failed platform(s)'}
+                          >
+                            <RefreshCw size={13} className={isPub ? 'animate-spin' : ''} />
+                            <span>{isPub ? 'Retrying...' : 'Retry Publish'}</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-primary"
+                            disabled={!elig.eligible || isPub}
+                            onClick={() => handlePublishNow(post)}
+                            title={elig.reason || 'Publish immediately to all selected channels'}
+                          >
+                            <Send size={13} />
+                            <span>{isPub ? 'Publishing...' : 'Publish Now'}</span>
+                          </button>
+                        );
+                      })()}
                       <button
                         className="btn btn-sm btn-outline"
                         onClick={() => handleOpenEditPost(post)}
@@ -2798,6 +2972,92 @@ export const SocialSchedulerPage: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Failed Posts Section */}
+          <div className="glass-panel">
+            <div className="panel-header">
+              <div className="panel-title">
+                <AlertCircle size={18} color="#DC2626" />
+                Failed Posts
+              </div>
+              <span className="badge badge-neutral" style={{ background: '#FEF2F2', color: '#DC2626' }}>{failedPosts.length} Failed</span>
+            </div>
+            {failedPosts.length === 0 ? (
+              <p style={{ fontSize: '13px', color: '#5F6B85', margin: 0 }}>
+                No failed posts.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {failedPosts.map((post) => (
+                  <div key={post.id} style={{ padding: '14px 16px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                    <div style={{ flex: 1, minWidth: '240px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                        <span className="badge" style={{ background: '#DC2626', color: '#FFFFFF', fontSize: '10px' }}>FAILED</span>
+                        <span style={{ fontSize: '12px', color: '#64748B' }}>{post.scheduledDate} {post.scheduledTime}</span>
+                        {post.platforms.map((plt) => (
+                          <span key={plt} className="badge badge-neutral" style={{ fontSize: '10px' }}>{getPlatformLabel(plt)}</span>
+                        ))}
+                      </div>
+                      <h4 style={{ fontSize: '14px', fontWeight: '800', color: '#111625', margin: '0 0 4px' }}>{post.title}</h4>
+                      {post.publishError && (
+                        <p style={{ fontSize: '12px', color: '#B91C1C', margin: 0 }}>{post.publishError}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() => handleOpenEditPost(post)}
+                    >
+                      <Edit3 size={13} />
+                      <span>Edit</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Publishing History Section */}
+          <div className="glass-panel">
+            <div className="panel-header">
+              <div className="panel-title">
+                <CheckCircle2 size={18} color="#059669" />
+                Publishing History
+              </div>
+              <span className="badge badge-success">{publishedPosts.length} Published</span>
+            </div>
+            {publishedPosts.length === 0 ? (
+              <p style={{ fontSize: '13px', color: '#5F6B85', margin: 0 }}>
+                No published posts yet.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {publishedPosts.map((post) => (
+                  <div key={post.id} style={{ padding: '14px 16px', background: '#FAFBFD', border: '1px solid #E8ECF5', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                    <div style={{ flex: 1, minWidth: '240px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                        <span className="badge badge-success" style={{ fontSize: '10px' }}>PUBLISHED</span>
+                        <span style={{ fontSize: '12px', color: '#64748B' }}>{post.publishedAt ? new Date(post.publishedAt).toLocaleString() : `${post.scheduledDate} ${post.scheduledTime}`}</span>
+                        {post.platforms.map((plt) => (
+                          <span key={plt} className="badge badge-neutral" style={{ fontSize: '10px' }}>{getPlatformLabel(plt)}</span>
+                        ))}
+                      </div>
+                      <h4 style={{ fontSize: '14px', fontWeight: '800', color: '#111625', margin: '0 0 4px' }}>{post.title}</h4>
+                      {post.externalPostId && (
+                        <div style={{ fontSize: '11px', color: '#475569', fontFamily: 'monospace' }}>Post ID: {post.externalPostId}</div>
+                      )}
+                    </div>
+                    {post.externalPostUrl && (
+                      <a href={post.externalPostUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline" style={{ textDecoration: 'none' }}>
+                        <ExternalLink size={13} />
+                        <span>View Live Post</span>
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -2904,10 +3164,11 @@ export const SocialSchedulerPage: React.FC = () => {
                       </div>
 
                       <span
-                        className={`badge ${acc.status === 'CONNECTED' ? 'badge-success' : 'badge-neutral'}`}
+                        className={`badge ${acc.oauthConnected ? 'badge-success' : acc.status === 'CONNECTED' ? 'badge-warning' : 'badge-neutral'}`}
                         style={{ fontSize: '10px', flexShrink: 0 }}
+                        title={acc.oauthConnected ? 'OAuth connected; API publishing depends on platform permissions' : 'Manual profile entry only — not eligible for API publishing'}
                       >
-                        {acc.status}
+                        {acc.oauthConnected ? 'OAuth Connected' : acc.status === 'CONNECTED' ? 'Manual Entry Only' : 'Not Connected'}
                       </span>
                     </div>
 
@@ -2967,6 +3228,92 @@ export const SocialSchedulerPage: React.FC = () => {
                         </button>
                       </div>
                     </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Failed Posts Section */}
+          <div className="glass-panel">
+            <div className="panel-header">
+              <div className="panel-title">
+                <AlertCircle size={18} color="#DC2626" />
+                Failed Posts
+              </div>
+              <span className="badge badge-neutral" style={{ background: '#FEF2F2', color: '#DC2626' }}>{failedPosts.length} Failed</span>
+            </div>
+            {failedPosts.length === 0 ? (
+              <p style={{ fontSize: '13px', color: '#5F6B85', margin: 0 }}>
+                No failed posts.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {failedPosts.map((post) => (
+                  <div key={post.id} style={{ padding: '14px 16px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                    <div style={{ flex: 1, minWidth: '240px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                        <span className="badge" style={{ background: '#DC2626', color: '#FFFFFF', fontSize: '10px' }}>FAILED</span>
+                        <span style={{ fontSize: '12px', color: '#64748B' }}>{post.scheduledDate} {post.scheduledTime}</span>
+                        {post.platforms.map((plt) => (
+                          <span key={plt} className="badge badge-neutral" style={{ fontSize: '10px' }}>{getPlatformLabel(plt)}</span>
+                        ))}
+                      </div>
+                      <h4 style={{ fontSize: '14px', fontWeight: '800', color: '#111625', margin: '0 0 4px' }}>{post.title}</h4>
+                      {post.publishError && (
+                        <p style={{ fontSize: '12px', color: '#B91C1C', margin: 0 }}>{post.publishError}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() => handleOpenEditPost(post)}
+                    >
+                      <Edit3 size={13} />
+                      <span>Edit</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Publishing History Section */}
+          <div className="glass-panel">
+            <div className="panel-header">
+              <div className="panel-title">
+                <CheckCircle2 size={18} color="#059669" />
+                Publishing History
+              </div>
+              <span className="badge badge-success">{publishedPosts.length} Published</span>
+            </div>
+            {publishedPosts.length === 0 ? (
+              <p style={{ fontSize: '13px', color: '#5F6B85', margin: 0 }}>
+                No published posts yet.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {publishedPosts.map((post) => (
+                  <div key={post.id} style={{ padding: '14px 16px', background: '#FAFBFD', border: '1px solid #E8ECF5', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                    <div style={{ flex: 1, minWidth: '240px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                        <span className="badge badge-success" style={{ fontSize: '10px' }}>PUBLISHED</span>
+                        <span style={{ fontSize: '12px', color: '#64748B' }}>{post.publishedAt ? new Date(post.publishedAt).toLocaleString() : `${post.scheduledDate} ${post.scheduledTime}`}</span>
+                        {post.platforms.map((plt) => (
+                          <span key={plt} className="badge badge-neutral" style={{ fontSize: '10px' }}>{getPlatformLabel(plt)}</span>
+                        ))}
+                      </div>
+                      <h4 style={{ fontSize: '14px', fontWeight: '800', color: '#111625', margin: '0 0 4px' }}>{post.title}</h4>
+                      {post.externalPostId && (
+                        <div style={{ fontSize: '11px', color: '#475569', fontFamily: 'monospace' }}>Post ID: {post.externalPostId}</div>
+                      )}
+                    </div>
+                    {post.externalPostUrl && (
+                      <a href={post.externalPostUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline" style={{ textDecoration: 'none' }}>
+                        <ExternalLink size={13} />
+                        <span>View Live Post</span>
+                      </a>
+                    )}
                   </div>
                 ))}
               </div>
@@ -3418,24 +3765,12 @@ export const SocialSchedulerPage: React.FC = () => {
                 <span>Live platform analytics are unavailable for manually added accounts without API integration. Showing actual MySQL post assignments &amp; approval statuses (Approval does not auto-publish).</span>
               </div>
 
-              {/* Campaign Reviewer & Pending Approvals Bar */}
+              {/* Pending Approvals Bar */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', padding: '10px 14px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                   <ShieldCheck size={15} color="#6E56CF" />
-                  <span style={{ fontSize: '12px', fontWeight: '700', color: '#111625' }}>Campaign Reviewer:</span>
-                  <select
-                    className="input-field"
-                    value={(selectedCampaignDetail.campaign as any).assignedReviewerId || ''}
-                    onChange={(e) => handleAssignCampaignReviewer(selectedCampaignDetail.campaign.id, e.target.value)}
-                    style={{ padding: '5px 10px', fontSize: '12px', maxWidth: '240px' }}
-                  >
-                    <option value="">Unassigned</option>
-                    {teamMembers.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name} ({m.teamRole})
-                      </option>
-                    ))}
-                  </select>
+                  <span style={{ fontSize: '12px', fontWeight: '700', color: '#111625' }}>Admin Approval Required:</span>
+                  <span style={{ fontSize: '12px', color: '#475569' }}>All campaign posts are reviewed by Admin before publishing.</span>
                 </div>
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', fontSize: '12px' }}>
                   <span style={{ color: '#B45309', fontWeight: '700' }}>
@@ -3801,7 +4136,7 @@ export const SocialSchedulerPage: React.FC = () => {
                             </div>
                           </td>
                           <td style={{ padding: '10px 8px', color: '#334155' }}>{post.creatorName || post.assignedCreatorId || 'Owner'}</td>
-                          <td style={{ padding: '10px 8px', color: '#334155' }}>{post.reviewerName || 'Unassigned'}</td>
+                          <td style={{ padding: '10px 8px', color: '#334155' }}>{getReviewerDisplayLabel(post)}</td>
                           <td style={{ padding: '10px 8px' }}>
                             <span style={{ fontSize: '10px', fontWeight: '700', padding: '3px 8px', borderRadius: '999px', background: badge.bg, color: badge.color }}>
                               {badge.label}
@@ -3838,7 +4173,7 @@ export const SocialSchedulerPage: React.FC = () => {
                   <span>Team Roles &amp; Permissions</span>
                 </div>
                 <div className="panel-subtitle">
-                  Creators prepare &amp; submit posts. Reviewers evaluate assigned posts. Admins manage team roles &amp; assignments.
+                  Creators prepare &amp; submit posts for approval. Admins review, approve, reject, or request changes.
                 </div>
               </div>
             </div>
@@ -3863,11 +4198,10 @@ export const SocialSchedulerPage: React.FC = () => {
                           <select
                             className="input-field"
                             value={member.teamRole}
-                            onChange={(e) => handleUpdateTeamRole(member.id, e.target.value as 'CREATOR' | 'REVIEWER' | 'ADMIN')}
+                            onChange={(e) => handleUpdateTeamRole(member.id, e.target.value as 'CREATOR' | 'ADMIN')}
                             style={{ padding: '4px 8px', fontSize: '12px', maxWidth: '160px' }}
                           >
                             <option value="CREATOR">CREATOR</option>
-                            <option value="REVIEWER">REVIEWER</option>
                             <option value="ADMIN">ADMIN</option>
                           </select>
                         ) : (
@@ -3907,6 +4241,24 @@ export const SocialSchedulerPage: React.FC = () => {
                 <button type="button" className="btn btn-sm btn-primary" onClick={handleRunAutomationCheckNow} disabled={isRunningAutoCheck}>
                   <Zap size={13} /> {isRunningAutoCheck ? 'Checking...' : 'Run Reminder Check'}
                 </button>
+              </div>
+            </div>
+
+            {/* Capability Status Notice */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+              <div style={{ padding: '12px 14px', background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: '10px', fontSize: '12px', color: '#065F46' }}>
+                <strong style={{ display: 'block', marginBottom: '4px' }}>Currently Working</strong>
+                <ul style={{ margin: 0, paddingLeft: '16px' }}>
+                  <li>In-app notification bell reminders</li>
+                  <li>Reminder settings &amp; timezone configuration</li>
+                </ul>
+              </div>
+              <div style={{ padding: '12px 14px', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '10px', fontSize: '12px', color: '#92400E' }}>
+                <strong style={{ display: 'block', marginBottom: '4px' }}>Not Yet Implemented</strong>
+                <ul style={{ margin: 0, paddingLeft: '16px' }}>
+                  <li>Automatic Facebook, Instagram &amp; LinkedIn publishing</li>
+                  <li>Email, WhatsApp &amp; SMS reminders</li>
+                </ul>
               </div>
             </div>
 
@@ -4077,6 +4429,92 @@ export const SocialSchedulerPage: React.FC = () => {
                     </div>
                   )}
                 </div>
+              </div>
+            )}
+          </div>
+
+          {/* Failed Posts Section */}
+          <div className="glass-panel">
+            <div className="panel-header">
+              <div className="panel-title">
+                <AlertCircle size={18} color="#DC2626" />
+                Failed Posts
+              </div>
+              <span className="badge badge-neutral" style={{ background: '#FEF2F2', color: '#DC2626' }}>{failedPosts.length} Failed</span>
+            </div>
+            {failedPosts.length === 0 ? (
+              <p style={{ fontSize: '13px', color: '#5F6B85', margin: 0 }}>
+                No failed posts.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {failedPosts.map((post) => (
+                  <div key={post.id} style={{ padding: '14px 16px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                    <div style={{ flex: 1, minWidth: '240px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                        <span className="badge" style={{ background: '#DC2626', color: '#FFFFFF', fontSize: '10px' }}>FAILED</span>
+                        <span style={{ fontSize: '12px', color: '#64748B' }}>{post.scheduledDate} {post.scheduledTime}</span>
+                        {post.platforms.map((plt) => (
+                          <span key={plt} className="badge badge-neutral" style={{ fontSize: '10px' }}>{getPlatformLabel(plt)}</span>
+                        ))}
+                      </div>
+                      <h4 style={{ fontSize: '14px', fontWeight: '800', color: '#111625', margin: '0 0 4px' }}>{post.title}</h4>
+                      {post.publishError && (
+                        <p style={{ fontSize: '12px', color: '#B91C1C', margin: 0 }}>{post.publishError}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() => handleOpenEditPost(post)}
+                    >
+                      <Edit3 size={13} />
+                      <span>Edit</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Publishing History Section */}
+          <div className="glass-panel">
+            <div className="panel-header">
+              <div className="panel-title">
+                <CheckCircle2 size={18} color="#059669" />
+                Publishing History
+              </div>
+              <span className="badge badge-success">{publishedPosts.length} Published</span>
+            </div>
+            {publishedPosts.length === 0 ? (
+              <p style={{ fontSize: '13px', color: '#5F6B85', margin: 0 }}>
+                No published posts yet.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {publishedPosts.map((post) => (
+                  <div key={post.id} style={{ padding: '14px 16px', background: '#FAFBFD', border: '1px solid #E8ECF5', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                    <div style={{ flex: 1, minWidth: '240px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                        <span className="badge badge-success" style={{ fontSize: '10px' }}>PUBLISHED</span>
+                        <span style={{ fontSize: '12px', color: '#64748B' }}>{post.publishedAt ? new Date(post.publishedAt).toLocaleString() : `${post.scheduledDate} ${post.scheduledTime}`}</span>
+                        {post.platforms.map((plt) => (
+                          <span key={plt} className="badge badge-neutral" style={{ fontSize: '10px' }}>{getPlatformLabel(plt)}</span>
+                        ))}
+                      </div>
+                      <h4 style={{ fontSize: '14px', fontWeight: '800', color: '#111625', margin: '0 0 4px' }}>{post.title}</h4>
+                      {post.externalPostId && (
+                        <div style={{ fontSize: '11px', color: '#475569', fontFamily: 'monospace' }}>Post ID: {post.externalPostId}</div>
+                      )}
+                    </div>
+                    {post.externalPostUrl && (
+                      <a href={post.externalPostUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline" style={{ textDecoration: 'none' }}>
+                        <ExternalLink size={13} />
+                        <span>View Live Post</span>
+                      </a>
+                    )}
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -4257,6 +4695,41 @@ export const SocialSchedulerPage: React.FC = () => {
                     );
                   })}
                 </div>
+
+                {/* Facebook Page & Instagram Target Account Selection */}
+                {(['facebook', 'instagram'] as SocialPlatform[]).some((plt) => selectedPlatforms.includes(plt)) && (
+                  <div style={{ marginTop: '10px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                    {(['facebook', 'instagram'] as SocialPlatform[])
+                      .filter((plt) => selectedPlatforms.includes(plt))
+                      .map((plt) => {
+                        const matchingAccounts = accounts.filter((a) => a.platform === plt);
+                        return (
+                          <div key={plt} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <label style={{ fontSize: '11px', fontWeight: '700', color: '#475569' }}>
+                              Target {plt === 'facebook' ? 'Facebook Page' : 'Instagram Account'}
+                            </label>
+                            <select
+                              className="form-select"
+                              style={{ fontSize: '12px', padding: '6px 10px' }}
+                              value={targetAccountIds[plt] || ''}
+                              onChange={(e) => setTargetAccountIds((prev) => ({ ...prev, [plt]: e.target.value }))}
+                            >
+                              <option value="">
+                                {matchingAccounts.length > 0
+                                  ? `Default connected ${getPlatformLabel(plt)} account`
+                                  : `No ${getPlatformLabel(plt)} account connected yet`}
+                              </option>
+                              {matchingAccounts.map((acc) => (
+                                <option key={acc.id} value={acc.id}>
+                                  {acc.name} ({acc.status})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        );
+                      })}
+                  </div>
+                )}
               </div>
 
               {/* AI Social Media Content Generator Panel */}
@@ -4704,6 +5177,7 @@ export const SocialSchedulerPage: React.FC = () => {
                   <input
                     type="date"
                     className="input-field"
+                    min={formatLocalDateStr(new Date())}
                     value={scheduledDate}
                     onChange={(e) => setScheduledDate(e.target.value)}
                     required
@@ -5059,7 +5533,7 @@ export const SocialSchedulerPage: React.FC = () => {
               <form onSubmit={handleQuickReschedule} style={{ display: 'flex', gap: '10px', alignItems: 'flex-end', flexWrap: 'wrap', padding: '12px', background: '#FAFBFD', borderRadius: '10px', border: '1px solid #E8ECF5' }}>
                 <div style={{ flex: 1, minWidth: '140px' }}>
                   <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#111625', marginBottom: '4px' }}>Scheduled Date</label>
-                  <input type="date" className="input-field" value={rescheduleDate} onChange={(e) => setRescheduleDate(e.target.value)} disabled={detailPost.status === 'PUBLISHED'} required />
+                  <input type="date" className="input-field" min={formatLocalDateStr(new Date())} value={rescheduleDate} onChange={(e) => setRescheduleDate(e.target.value)} disabled={detailPost.status === 'PUBLISHED'} required />
                 </div>
                 <div style={{ flex: 1, minWidth: '110px' }}>
                   <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#111625', marginBottom: '4px' }}>Scheduled Time</label>
@@ -5325,48 +5799,13 @@ export const SocialSchedulerPage: React.FC = () => {
                     <span>Platforms: {approvalModal.post.platforms.map(getPlatformLabel).join(', ')}</span>
                     <span>Schedule: {approvalModal.post.scheduledDate} {approvalModal.post.scheduledTime} ({approvalModal.post.status})</span>
                     <span>Creator: {approvalModal.post.creatorName || approvalModal.post.assignedCreatorId || 'Owner'}</span>
-                    <span>Reviewer: {approvalModal.post.reviewerName || 'Unassigned'}</span>
+                    <span>Reviewer: {getReviewerDisplayLabel(approvalModal.post)}</span>
                   </div>
                 </div>
 
-                {/* Team Assignment Controls */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px', padding: '12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', alignItems: 'end' }}>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>Assigned Creator</label>
-                    <select
-                      className="input-field"
-                      value={modalAssignCreatorId}
-                      onChange={(e) => setModalAssignCreatorId(e.target.value)}
-                      style={{ padding: '6px 10px', fontSize: '12px' }}
-                    >
-                      <option value="">Select Creator...</option>
-                      {teamMembers.map((m) => (
-                        <option key={m.id} value={m.id}>{m.name} ({m.teamRole})</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>Assigned Reviewer</label>
-                    <select
-                      className="input-field"
-                      value={modalAssignReviewerId}
-                      onChange={(e) => setModalAssignReviewerId(e.target.value)}
-                      style={{ padding: '6px 10px', fontSize: '12px' }}
-                    >
-                      <option value="">Select Reviewer...</option>
-                      {teamMembers.map((m) => (
-                        <option key={m.id} value={m.id}>{m.name} ({m.teamRole})</option>
-                      ))}
-                    </select>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline"
-                    disabled={isSubmittingApprovalAction}
-                    onClick={handleAssignPostTeam}
-                  >
-                    Save Team Assignment
-                  </button>
+                {/* Creator Attribution */}
+                <div style={{ padding: '10px 12px', background: '#F8FAFC', borderRadius: '10px', border: '1px solid #E2E8F0', fontSize: '12px', color: '#475569' }}>
+                  Submitted posts are automatically routed to the Admin Dashboard for review and approval.
                 </div>
 
                 {/* Review / Submit Action Box */}
@@ -5391,12 +5830,12 @@ export const SocialSchedulerPage: React.FC = () => {
                           type="button"
                           className="btn btn-sm btn-primary"
                           disabled={isSubmittingApprovalAction}
-                          onClick={() => handleSubmitForApproval(approvalModal.post.id, modalAssignReviewerId || null, reviewCommentText)}
+                          onClick={() => handleSubmitForApproval(approvalModal.post.id, null, reviewCommentText)}
                         >
                           <Send size={13} /> {approvalModal.post.approvalStatus === 'DRAFT' ? 'Submit for Approval' : 'Resubmit for Approval'}
                         </button>
                       )}
-                      {approvalModal.post.approvalStatus === 'PENDING_APPROVAL' && (
+                      {approvalModal.post.approvalStatus === 'PENDING_APPROVAL' && (user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN') && (
                         <>
                           <button
                             type="button"
@@ -5426,6 +5865,11 @@ export const SocialSchedulerPage: React.FC = () => {
                             Reject
                           </button>
                         </>
+                      )}
+                      {approvalModal.post.approvalStatus === 'PENDING_APPROVAL' && user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN' && (
+                        <span style={{ fontSize: '12px', fontWeight: 700, color: '#B45309', background: '#FEF3C7', padding: '6px 10px', borderRadius: '8px' }}>
+                          Pending Admin Review
+                        </span>
                       )}
                     </div>
                   </div>
@@ -5482,6 +5926,92 @@ export const SocialSchedulerPage: React.FC = () => {
               </div>
             )}
           </div>
+
+          {/* Failed Posts Section */}
+          <div className="glass-panel">
+            <div className="panel-header">
+              <div className="panel-title">
+                <AlertCircle size={18} color="#DC2626" />
+                Failed Posts
+              </div>
+              <span className="badge badge-neutral" style={{ background: '#FEF2F2', color: '#DC2626' }}>{failedPosts.length} Failed</span>
+            </div>
+            {failedPosts.length === 0 ? (
+              <p style={{ fontSize: '13px', color: '#5F6B85', margin: 0 }}>
+                No failed posts.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {failedPosts.map((post) => (
+                  <div key={post.id} style={{ padding: '14px 16px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+                    <div style={{ flex: 1, minWidth: '240px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                        <span className="badge" style={{ background: '#DC2626', color: '#FFFFFF', fontSize: '10px' }}>FAILED</span>
+                        <span style={{ fontSize: '12px', color: '#64748B' }}>{post.scheduledDate} {post.scheduledTime}</span>
+                        {post.platforms.map((plt) => (
+                          <span key={plt} className="badge badge-neutral" style={{ fontSize: '10px' }}>{getPlatformLabel(plt)}</span>
+                        ))}
+                      </div>
+                      <h4 style={{ fontSize: '14px', fontWeight: '800', color: '#111625', margin: '0 0 4px' }}>{post.title}</h4>
+                      {post.publishError && (
+                        <p style={{ fontSize: '12px', color: '#B91C1C', margin: 0 }}>{post.publishError}</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline"
+                      onClick={() => handleOpenEditPost(post)}
+                    >
+                      <Edit3 size={13} />
+                      <span>Edit</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Publishing History Section */}
+          <div className="glass-panel">
+            <div className="panel-header">
+              <div className="panel-title">
+                <CheckCircle2 size={18} color="#059669" />
+                Publishing History
+              </div>
+              <span className="badge badge-success">{publishedPosts.length} Published</span>
+            </div>
+            {publishedPosts.length === 0 ? (
+              <p style={{ fontSize: '13px', color: '#5F6B85', margin: 0 }}>
+                No published posts yet.
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {publishedPosts.map((post) => (
+                  <div key={post.id} style={{ padding: '14px 16px', background: '#FAFBFD', border: '1px solid #E8ECF5', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                    <div style={{ flex: 1, minWidth: '240px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
+                        <span className="badge badge-success" style={{ fontSize: '10px' }}>PUBLISHED</span>
+                        <span style={{ fontSize: '12px', color: '#64748B' }}>{post.publishedAt ? new Date(post.publishedAt).toLocaleString() : `${post.scheduledDate} ${post.scheduledTime}`}</span>
+                        {post.platforms.map((plt) => (
+                          <span key={plt} className="badge badge-neutral" style={{ fontSize: '10px' }}>{getPlatformLabel(plt)}</span>
+                        ))}
+                      </div>
+                      <h4 style={{ fontSize: '14px', fontWeight: '800', color: '#111625', margin: '0 0 4px' }}>{post.title}</h4>
+                      {post.externalPostId && (
+                        <div style={{ fontSize: '11px', color: '#475569', fontFamily: 'monospace' }}>Post ID: {post.externalPostId}</div>
+                      )}
+                    </div>
+                    {post.externalPostUrl && (
+                      <a href={post.externalPostUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline" style={{ textDecoration: 'none' }}>
+                        <ExternalLink size={13} />
+                        <span>View Live Post</span>
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
       {/* Reschedule Post Modal (Task 11) */}
@@ -5504,6 +6034,7 @@ export const SocialSchedulerPage: React.FC = () => {
                 <input
                   type="date"
                   className="input-field"
+                  min={formatLocalDateStr(new Date())}
                   required
                   value={rescheduleModal.scheduledDate}
                   onChange={(e) => setRescheduleModal((p) => p ? { ...p, scheduledDate: e.target.value } : null)}

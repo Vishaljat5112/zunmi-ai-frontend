@@ -15,6 +15,7 @@ import {
   X,
   ArrowLeft,
   ShieldCheck,
+  ShieldAlert,
   ChevronDown
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -119,6 +120,15 @@ export const AdminShell: React.FC = () => {
           >
             <Sparkles size={17} />
             <span>Creator Management</span>
+          </NavLink>
+
+          <NavLink
+            to="/admin/social-approvals"
+            className={({ isActive }) => `admin-nav-item ${isActive ? 'active' : ''}`}
+            onClick={() => setMobileMenuOpen(false)}
+          >
+            <ShieldAlert size={17} />
+            <span>Social Approvals</span>
           </NavLink>
 
           <NavLink
