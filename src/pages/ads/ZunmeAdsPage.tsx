@@ -217,7 +217,7 @@ export const ZunmeAdsPage: React.FC = () => {
   };
 
   // Ad Wallet Balance
-  const [walletBalance, setWalletBalance] = useState<number>(680.0);
+  const [walletBalance, setWalletBalance] = useState<number>(0);
   const [autoRecharge, setAutoRecharge] = useState<boolean>(true);
   const [monthlyAccountCap, setMonthlyAccountCap] = useState<number>(5000);
 
@@ -324,93 +324,31 @@ export const ZunmeAdsPage: React.FC = () => {
   const dynamicQualityScore = calculateQualityScore();
   const dynamicAdRank = Number((cBid * dynamicQualityScore.overall).toFixed(2));
 
-  // Keyword Auctions State (Part 6: QS & Ad Rank columns)
-  const [auctions, setAuctions] = useState<KeywordAuction[]>([
-    {
-      keyword: 'ai productivity workspace',
-      monthlyVolume: '48.5K',
-      avgCpc: 0.52,
-      competition: 'HIGH',
-      myBid: 0.58,
-      qualityScore: 9.4,
-      adRank: 5.45,
-      status: 'WINNING'
-    },
-    {
-      keyword: 'verified web search citations',
-      monthlyVolume: '28.2K',
-      avgCpc: 0.38,
-      competition: 'MEDIUM',
-      myBid: 0.45,
-      qualityScore: 9.1,
-      adRank: 4.1,
-      status: 'WINNING'
-    },
-    {
-      keyword: 'content studio templates',
-      monthlyVolume: '62.0K',
-      avgCpc: 0.65,
-      competition: 'HIGH',
-      myBid: 0.55,
-      qualityScore: 8.8,
-      adRank: 4.84,
-      status: 'OUTBID'
-    },
-    {
-      keyword: 'social media scheduler ai',
-      monthlyVolume: '34.8K',
-      avgCpc: 0.42,
-      competition: 'MEDIUM',
-      myBid: 0.48,
-      qualityScore: 9.2,
-      adRank: 4.42,
-      status: 'WINNING'
-    },
-    {
-      keyword: 'seo keyword cluster builder',
-      monthlyVolume: '19.4K',
-      avgCpc: 0.32,
-      competition: 'LOW',
-      myBid: 0.35,
-      qualityScore: 9.5,
-      adRank: 3.33,
-      status: 'WINNING'
-    }
-  ]);
+  // Keyword Auctions State (Part 6: QS & Ad Rank columns) - DB-backed via /api/ads/overview
+  const [auctions, setAuctions] = useState<KeywordAuction[]>([]);
 
-  // Creator Monetization Payouts
-  const [payouts] = useState<CreatorPayout[]>([
-    {
-      id: 'pay-1',
-      creatorName: 'Alex Rivera',
-      assetTitle: 'High-Converting SaaS Hooks',
-      impressions: 42100,
-      clicks: 1820,
-      grossRevenue: 873.6,
-      creatorShare: 611.52,
-      status: 'PAID'
-    },
-    {
-      id: 'pay-2',
-      creatorName: 'Elena Rostova',
-      assetTitle: 'Technical Prompt Architecture',
-      impressions: 31200,
-      clicks: 1240,
-      grossRevenue: 595.2,
-      creatorShare: 416.64,
-      status: 'PAID'
-    },
-    {
-      id: 'pay-3',
-      creatorName: 'Marcus Chen',
-      assetTitle: 'Omnichannel B2B Campaign',
-      impressions: 18900,
-      clicks: 760,
-      grossRevenue: 364.8,
-      creatorShare: 255.36,
-      status: 'PENDING'
-    }
-  ]);
+  const [invoices, setInvoices] = useState<Array<{ id: string; date: string; amount: string; status: string }>>([]);
+
+  useEffect(() => {
+    const token = localStorage.getItem('zunme_auth_token') || localStorage.getItem('token');
+    if (!token) return;
+    fetch('/api/ads/overview', {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.success) {
+          if (typeof data.walletBalance === 'number') setWalletBalance(data.walletBalance);
+          if (Array.isArray(data.auctions)) setAuctions(data.auctions);
+          if (Array.isArray(data.payouts)) setPayouts(data.payouts);
+          if (Array.isArray(data.invoices)) setInvoices(data.invoices);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Creator Monetization Payouts (DB-backed via /api/ads/overview)
+  const [payouts, setPayouts] = useState<CreatorPayout[]>([]);
 
   useEffect(() => {
     apiClient.getAdCampaigns().then((res) => {
@@ -2754,10 +2692,10 @@ export const ZunmeAdsPage: React.FC = () => {
                 Total Creator Payouts
               </span>
               <div style={{ fontSize: '28px', fontWeight: '900', color: '#111625', marginTop: '4px' }}>
-                $12,480.00
+                ${payouts.filter((p) => p.status === 'PAID').reduce((s, p) => s + p.creatorShare, 0).toFixed(2)}
               </div>
               <div style={{ fontSize: '12px', color: '#5F6B85', marginTop: '4px' }}>
-                Disbursed to 48 verified creators
+                {payouts.length} payout records in database
               </div>
             </div>
 
@@ -2766,10 +2704,10 @@ export const ZunmeAdsPage: React.FC = () => {
                 Next Payout Cycle
               </span>
               <div style={{ fontSize: '28px', fontWeight: '900', color: '#111625', marginTop: '4px' }}>
-                Nov 1, 2026
+                1st of Month
               </div>
               <div style={{ fontSize: '12px', color: '#5F6B85', marginTop: '4px' }}>
-                Pending batch: <strong>$1,840.50</strong>
+                Pending batch: <strong>${payouts.filter((p) => p.status === 'PENDING').reduce((s, p) => s + p.creatorShare, 0).toFixed(2)}</strong>
               </div>
             </div>
 
@@ -2858,7 +2796,7 @@ export const ZunmeAdsPage: React.FC = () => {
                 ${walletBalance.toFixed(2)}
               </div>
               <span style={{ fontSize: '12px', color: '#059669' }}>
-                Estimated ~1,420 engaged clicks remaining
+                Estimated ~{Math.round(walletBalance / 0.48).toLocaleString()} engaged clicks remaining
               </span>
             </div>
 
@@ -2980,10 +2918,11 @@ export const ZunmeAdsPage: React.FC = () => {
                 Recent Tax Invoices &amp; Receipts
               </label>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {[
-                  { id: 'INV-9041', date: 'Oct 12, 2026', amount: '$250.00', status: 'PAID' },
-                  { id: 'INV-8820', date: 'Sep 28, 2026', amount: '$100.00', status: 'PAID' }
-                ].map((inv) => (
+                {invoices.length === 0 ? (
+                  <div style={{ fontSize: '12px', color: '#5F6B85', padding: '10px 12px', borderRadius: '8px', background: '#FAFBFD', border: '1px solid #E8ECF5' }}>
+                    No invoices in database yet.
+                  </div>
+                ) : invoices.map((inv) => (
                   <div
                     key={inv.id}
                     style={{
