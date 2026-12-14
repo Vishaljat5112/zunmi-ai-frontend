@@ -697,4 +697,102 @@ describe('CRM Module (BusinessWorkspacePage)', () => {
       });
     });
   });
+
+  describe('Real Data Integration (Zero-State Brand, Campaigns, Sync & Support)', () => {
+    it('renders "No Brand Saved" fallback instead of dummy "Zunme AI" when no brand or org name exists', async () => {
+      stubDefaultCrmApis({
+        metrics: { ...SAMPLE_METRICS, averageLeadScore: 0, activeDealsCount: 0 },
+        projects: []
+      });
+      vi.spyOn(apiClient, 'getMyOrganization').mockResolvedValueOnce({ success: true, organization: null } as any);
+      vi.spyOn(apiClient, 'getAdCampaigns').mockResolvedValueOnce({ success: true, campaigns: [] } as any);
+      mockUseApp.mockReturnValue(
+        createMockAppContext({
+          user: createMockUser({ id: 'usr_1', fullName: 'QA Business', email: 'biz@zunme.test', role: 'USER' }),
+          showToast: mockShowToast,
+          libraryItems: [],
+          brandProfile: {
+            brandName: '',
+            tagline: '',
+            voiceTone: '',
+            targetAudience: '',
+            coreValues: '',
+            missionStatement: ''
+          }
+        })
+      );
+
+      renderBusinessPage('/business/overview');
+      expect(await screen.findByText('No Brand Saved')).toBeInTheDocument();
+    });
+
+    it('launches starter ad campaigns via real /ads/campaigns API and shows persisted campaign count', async () => {
+      const user = userEvent.setup();
+      stubDefaultCrmApis();
+      vi.spyOn(apiClient, 'getMyOrganization').mockResolvedValueOnce({
+        success: true,
+        organization: { id: 'org_1', name: 'Northstar Ops' }
+      } as any);
+      vi.spyOn(apiClient, 'getAdCampaigns').mockResolvedValueOnce({
+        success: true,
+        campaigns: [{ id: 'camp_existing_1' }]
+      } as any);
+      const createAdSpy = vi.spyOn(apiClient, 'createAdCampaign').mockResolvedValueOnce({
+        success: true,
+        campaign: { id: 'camp_new_99' }
+      } as any);
+
+      renderBusinessPage('/business/marketing');
+      expect(await screen.findByText('1 Saved Campaigns')).toBeInTheDocument();
+
+      const headlineInput = screen.getByPlaceholderText(/Apex Growth \| AI One Stop Shop/i);
+      await user.clear(headlineInput);
+      await user.type(headlineInput, 'Real DB Search Campaign');
+      await user.click(screen.getByRole('button', { name: /1-Click Launch Starter Ad/i }));
+
+      await waitFor(() => {
+        expect(createAdSpy).toHaveBeenCalledWith({
+          name: 'Real DB Search Campaign',
+          objective: 'SEARCH_PPC',
+          budgetAmount: 15,
+          budgetType: 'DAILY'
+        });
+      });
+      expect(await screen.findByText(/Campaign saved to Zunme Ads database \(ID: camp_new_99\)\./i)).toBeInTheDocument();
+      expect(screen.getByText('2 Saved Campaigns')).toBeInTheDocument();
+    });
+
+    it('submits Help & Support priority tickets to real support API', async () => {
+      const user = userEvent.setup();
+      stubDefaultCrmApis();
+      const ticketSpy = vi.spyOn(apiClient, 'createSupportTicket').mockResolvedValueOnce({
+        success: true,
+        ticket: { id: 'tkt_42' }
+      } as any);
+
+      renderBusinessPage('/business/support');
+      await user.type(
+        await screen.findByPlaceholderText(/custom CRM webhook endpoint mapping/i),
+        'Need custom webhook mapping'
+      );
+      await user.type(
+        screen.getByPlaceholderText(/Provide context on your workflow/i),
+        'Please assist with connecting our CRM webhook endpoint.'
+      );
+      await user.click(screen.getByRole('button', { name: /Send Priority Ticket/i }));
+
+      await waitFor(() => {
+        expect(ticketSpy).toHaveBeenCalledWith({
+          subject: 'Need custom webhook mapping',
+          category: 'Technical',
+          priority: 'High',
+          message: 'Please assist with connecting our CRM webhook endpoint.'
+        });
+      });
+      expect(mockShowToast).toHaveBeenCalledWith(
+        'Priority ticket tkt_42 saved to support queue!',
+        'success'
+      );
+    });
+  });
 });

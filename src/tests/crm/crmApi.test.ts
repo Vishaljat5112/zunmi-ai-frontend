@@ -104,4 +104,33 @@ describe('apiClient — CRM HTTP Transport', () => {
       body: { action: 'PIPELINE_ANALYSIS', query: 'Check health' }
     });
   });
+
+  it('sends authenticated POST requests for CRM sync connection testing and execution', async () => {
+    const fetchSpy = spyOnFetch(async (url) => {
+      if (url.endsWith('/test')) {
+        return createJsonResponse({ success: true, reachable: true, status: 200, testedAt: '2026-12-14T00:00:00Z' });
+      }
+      return createJsonResponse({
+        success: true,
+        syncedAt: '2026-12-14T00:00:00Z',
+        stats: { contactsSynced: 3, dealsSynced: 2 }
+      });
+    });
+
+    const testRes = await apiClient.testCrmSyncConnection('conn 1');
+    const syncRes = await apiClient.runCrmSyncConnection('conn 1', 25);
+
+    expect(testRes.reachable).toBe(true);
+    expect(syncRes.stats).toEqual({ contactsSynced: 3, dealsSynced: 2 });
+
+    const calls = fetchSpy.mock.calls.map(([u, init]) => ({
+      url: String(u),
+      method: init?.method,
+      body: init?.body ? JSON.parse(String(init.body)) : undefined
+    }));
+    expect(calls[0].url).toMatch(/\/crm\/sync\/connections\/conn%201\/test$/);
+    expect(calls[0].method).toBe('POST');
+    expect(calls[1].url).toMatch(/\/crm\/sync\/connections\/conn%201\/sync$/);
+    expect(calls[1]).toMatchObject({ method: 'POST', body: { batchSize: 25 } });
+  });
 });

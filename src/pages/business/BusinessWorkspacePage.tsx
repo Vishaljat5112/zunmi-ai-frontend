@@ -251,6 +251,12 @@ export const BusinessWorkspacePage: React.FC = () => {
       coreValues: values,
       missionStatement: mission
     });
+    if (!starterHeadline.trim() && name) {
+      setStarterHeadline(`${name} | ${tagline || 'AI Workspace'}`);
+    }
+    if (!starterDescription.trim() && tagline) {
+      setStarterDescription(tagline);
+    }
   };
 
   React.useEffect(() => {
@@ -276,19 +282,26 @@ export const BusinessWorkspacePage: React.FC = () => {
       });
   }, [libraryItems]);
 
-  // Real Dashboard CRM Metrics
+  // Real Dashboard CRM Metrics & Organization/Ads/Support State
   const [dashboardMetrics, setDashboardMetrics] = useState<CrmMetrics | null>(null);
+  const [orgDisplayName, setOrgDisplayName] = useState<string>('');
+  const [adCampaignsCount, setAdCampaignsCount] = useState<number>(0);
+  const [deployedAdId, setDeployedAdId] = useState<string | null>(null);
+  const [crmSyncConnections, setCrmSyncConnections] = useState<Array<Record<string, unknown> & { id: string }>>([]);
+  const [supportSubject, setSupportSubject] = useState('');
+  const [supportMessage, setSupportMessage] = useState('');
+  const [isSubmittingSupport, setIsSubmittingSupport] = useState(false);
 
   // New Project State
   const [pName, setPName] = useState('');
   const [pCategory, setPCategory] = useState<'Marketing Campaign' | 'Product Launch' | 'Brand Rebrand' | 'SEO Revamp'>('Marketing Campaign');
-  const [pDueDate, setPDueDate] = useState('2026-11-20');
+  const [pDueDate, setPDueDate] = useState('');
   const [pDesc, setPDesc] = useState('');
 
   // Calendar Event State
   const [cTitle, setCTitle] = useState('');
   const [cPlatform, setCPlatform] = useState<'Blog' | 'LinkedIn' | 'Twitter / X' | 'Newsletter' | 'Instagram'>('LinkedIn');
-  const [cDate, setCDate] = useState('2026-10-25');
+  const [cDate, setCDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   // nErgy CRM State
   const [isSyncingCrm, setIsSyncingCrm] = useState(false);
@@ -296,8 +309,8 @@ export const BusinessWorkspacePage: React.FC = () => {
   const [newLeadName, setNewLeadName] = useState('');
   const [newLeadEmail, setNewLeadEmail] = useState('');
   const [newLeadCompany, setNewLeadCompany] = useState('');
-  const [newLeadRole, setNewLeadRole] = useState('VP Growth');
-  const [newLeadValue, setNewLeadValue] = useState(24000);
+  const [newLeadRole, setNewLeadRole] = useState('');
+  const [newLeadValue, setNewLeadValue] = useState(0);
 
   // CSV Import & CRM Connection Dialog States
   const [isCsvImportOpen, setIsCsvImportOpen] = useState(false);
@@ -313,41 +326,59 @@ export const BusinessWorkspacePage: React.FC = () => {
   const [starterAdBudget, setStarterAdBudget] = useState(15);
   const [starterPaymentModel, setStarterPaymentModel] = useState<'PPC' | 'PPV'>('PPC');
   const [starterHeadline, setStarterHeadline] = useState(
-    brandProfile.brandName
-      ? `${brandProfile.brandName} | AI One Stop Shop for Small Business`
-      : 'Apex Growth | AI One Stop Shop for Small Business'
+    brandProfile.brandName ? `${brandProfile.brandName} | ${brandProfile.tagline || 'AI Workspace'}` : ''
   );
-  const [starterDescription, setStarterDescription] = useState(
-    brandProfile.tagline || 'Do more for less cost. Automated workflows, verified AI content, and fast turnaround for businesses on a budget.'
-  );
-  const [starterKeywords, setStarterKeywords] = useState('small business ai, workflow automation, digital marketing, local growth');
+  const [starterDescription, setStarterDescription] = useState(brandProfile.tagline || '');
+  const [starterKeywords, setStarterKeywords] = useState('');
   const [isDeployingAd, setIsDeployingAd] = useState(false);
   const [deployedAdSuccess, setDeployedAdSuccess] = useState(false);
 
   const handleDeployStarterAd = async () => {
+    if (!starterHeadline.trim()) {
+      showToast('Campaign headline is required before launching.', 'error');
+      return;
+    }
     setIsDeployingAd(true);
     setDeployedAdSuccess(false);
+    setDeployedAdId(null);
     try {
-      const res = await aiService.generateCompletion(
-        `Brand: ${bName || brandProfile.brandName}\nVoice: ${bVoice || brandProfile.voiceTone}\nHeadline: ${starterHeadline}\nDescription: ${starterDescription}\nKeywords: ${starterKeywords}\n\nGenerate concise ad copy variations (2 headlines, 2 descriptions, CTA) ready to save or transfer to Zunme Ads.`,
-        {
-          systemPrompt: 'You are Zunme Marketing Strategist. Generate clean, honest ad copy without fabricating campaign metrics.',
-          context: 'MARKETING_WORKSPACE'
-        }
-      );
-      if (!res.success || !res.content) {
-        throw new Error(res.error || 'AI provider returned empty marketing copy.');
-      }
-      setDeployedAdSuccess(true);
-      await saveToLibrary({
-        title: `Marketing Ad Copy: ${starterHeadline.slice(0, 45)}`,
-        contentType: 'MARKETING',
-        content: res.content,
-        previewText: starterDescription.slice(0, 120),
-        tags: ['marketing', starterPaymentModel, bName || 'brand']
+      const created = await apiClient.createAdCampaign({
+        name: starterHeadline.trim(),
+        objective: selectedAdTemplate,
+        budgetAmount: Number(starterAdBudget),
+        budgetType: 'DAILY'
       });
+      if (!created.success || !created.campaign?.id) {
+        throw new Error('Failed to persist campaign to Zunme Ads database.');
+      }
+      setDeployedAdId(String(created.campaign.id));
+      setDeployedAdSuccess(true);
+      setAdCampaignsCount((prev) => prev + 1);
+
+      try {
+        const aiRes = await aiService.generateCompletion(
+          `Brand: ${bName || brandProfile.brandName || orgDisplayName}\nVoice: ${bVoice || brandProfile.voiceTone}\nHeadline: ${starterHeadline}\nDescription: ${starterDescription}\nKeywords: ${starterKeywords}\n\nGenerate concise ad copy variations (2 headlines, 2 descriptions, CTA) for this campaign.`,
+          {
+            systemPrompt: 'You are Zunme Marketing Strategist. Generate clean, honest ad copy without fabricating campaign metrics.',
+            context: 'MARKETING_WORKSPACE'
+          }
+        );
+        if (aiRes.success && aiRes.content) {
+          await saveToLibrary({
+            title: `Marketing Ad Copy: ${starterHeadline.trim().slice(0, 45)}`,
+            contentType: 'MARKETING',
+            content: aiRes.content,
+            previewText: (starterDescription || starterHeadline).slice(0, 120),
+            tags: ['marketing', starterPaymentModel, bName || orgDisplayName || 'campaign']
+          });
+        }
+      } catch {
+        showToast('Campaign saved to Zunme Ads database (AI copy generation unavailable).', 'info');
+        return;
+      }
+      showToast('Starter ad campaign saved to Zunme Ads database!', 'success');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'AI provider unavailable for marketing copy generation. Live ad network launch is planned for Batch 5.';
+      const msg = err instanceof Error ? err.message : 'Failed to create ad campaign.';
       showToast(msg, 'error');
     } finally {
       setIsDeployingAd(false);
@@ -422,11 +453,14 @@ export const BusinessWorkspacePage: React.FC = () => {
     setCrmLoading(true);
     setCrmError(null);
     try {
-      const [mRes, cRes, dRes, aRes] = await Promise.all([
+      const [mRes, cRes, dRes, aRes, syncRes] = await Promise.all([
         apiClient.getCrmMetrics().catch(() => ({ success: false, metrics: null })),
         apiClient.getCrmContacts().catch(() => ({ success: false, contacts: [], total: 0 })),
         apiClient.getCrmDeals().catch(() => ({ success: false, deals: [], count: 0 })),
-        apiClient.getCrmActivities().catch(() => ({ success: false, activities: [], count: 0 }))
+        apiClient.getCrmActivities().catch(() => ({ success: false, activities: [], count: 0 })),
+        typeof apiClient.getCrmSyncConnections === 'function'
+          ? apiClient.getCrmSyncConnections().catch(() => ({ success: false, connections: [] }))
+          : Promise.resolve({ success: false, connections: [] })
       ]);
 
       if (mRes.success && mRes.metrics) {
@@ -440,6 +474,9 @@ export const BusinessWorkspacePage: React.FC = () => {
       }
       if (aRes.success && Array.isArray(aRes.activities)) {
         setCrmActivities(aRes.activities);
+      }
+      if (syncRes && syncRes.success && Array.isArray(syncRes.connections)) {
+        setCrmSyncConnections(syncRes.connections);
       }
     } catch (err: any) {
       console.error('[BusinessWorkspacePage] CRM fetch error:', err.message);
@@ -473,7 +510,28 @@ export const BusinessWorkspacePage: React.FC = () => {
         }
       })
       .catch(() => {});
-  }, []);
+    if (user) {
+      if (typeof apiClient.getMyOrganization === 'function') {
+        apiClient.getMyOrganization()
+          .then((res) => {
+            const orgName = (res?.organization as Record<string, unknown> | undefined)?.name;
+            if (typeof orgName === 'string' && orgName.trim()) {
+              setOrgDisplayName(orgName.trim());
+            }
+          })
+          .catch(() => {});
+      }
+      if (typeof apiClient.getAdCampaigns === 'function') {
+        apiClient.getAdCampaigns()
+          .then((res) => {
+            if (Array.isArray(res?.campaigns)) {
+              setAdCampaignsCount(res.campaigns.length);
+            }
+          })
+          .catch(() => {});
+      }
+    }
+  }, [user?.id]);
 
   const handleRunCopilotAction = async (action: string, customQuery?: string) => {
     setCopilotLoading(true);
@@ -519,19 +577,24 @@ export const BusinessWorkspacePage: React.FC = () => {
     }
   };
 
-  const handleSaveProspectToContacts = async (prospect: Partial<CrmContact>) => {
+  const handleSaveProspectToContacts = async (prospect: Partial<CrmContact> & { leadScore?: number; jobTitle?: string }) => {
     try {
+      const resolvedScore = typeof prospect.leadScore === 'number'
+        ? prospect.leadScore
+        : (typeof prospect.score === 'number' ? prospect.score : 0);
+      const resolvedTitle = prospect.jobTitle || prospect.role || '';
       const created = await apiClient.createCrmContact({
         firstName: prospect.firstName || 'New',
         lastName: prospect.lastName || 'Lead',
         company: prospect.company || '',
-        email: prospect.email || `lead_${Date.now()}@example.com`,
+        email: prospect.email || '',
         phone: prospect.phone || '',
-        role: prospect.role || 'Prospect',
+        jobTitle: resolvedTitle,
+        role: resolvedTitle,
         type: 'LEAD',
         status: 'NEW',
-        score: prospect.score || 80,
-        estimatedValue: prospect.estimatedValue || 25000,
+        score: resolvedScore,
+        estimatedValue: prospect.estimatedValue || 0,
         notes: prospect.notes || 'Sourced via Bestie AI Prospect Research'
       });
       if (created.success) {
@@ -555,13 +618,48 @@ export const BusinessWorkspacePage: React.FC = () => {
         }
       }).catch(() => {});
     }
+    if (user && (activeTab === 'Overview' || activeTab === 'Marketing Content')) {
+      if (typeof apiClient.getMyOrganization === 'function') {
+        apiClient.getMyOrganization()
+          .then((res) => {
+            const orgName = (res?.organization as Record<string, unknown> | undefined)?.name;
+            if (typeof orgName === 'string' && orgName.trim()) {
+              setOrgDisplayName(orgName.trim());
+            }
+          })
+          .catch(() => {});
+      }
+      if (activeTab === 'Marketing Content' && typeof apiClient.getAdCampaigns === 'function') {
+        apiClient.getAdCampaigns()
+          .then((res) => {
+            if (Array.isArray(res?.campaigns)) {
+              setAdCampaignsCount(res.campaigns.length);
+            }
+          })
+          .catch(() => {});
+      }
+    }
   }, [activeTab]);
 
   const handleRunCrmSync = async () => {
     setIsSyncingCrm(true);
-    await fetchCrmData();
-    setIsSyncingCrm(false);
-    showToast('nErgy CRM Deep Sync executed: verified live database connection.', 'success');
+    try {
+      await Promise.all([fetchCrmData(), fetchProjects()]);
+      const activeExternal = crmSyncConnections.find((c) => String(c.status || '').toUpperCase() === 'ACTIVE');
+      if (activeExternal && typeof apiClient.runCrmSyncConnection === 'function') {
+        const syncRes = await apiClient.runCrmSyncConnection(activeExternal.id);
+        showToast(
+          `Synced ${syncRes.stats.contactsSynced} contacts & ${syncRes.stats.dealsSynced} deals with external CRM.`,
+          'success'
+        );
+      } else {
+        showToast('nErgy CRM Deep Sync executed: verified live database connection.', 'success');
+      }
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'CRM sync failed.', 'error');
+    } finally {
+      setIsSyncingCrm(false);
+    }
   };
 
   const handleCaptureLead = async (e: React.FormEvent) => {
@@ -585,7 +683,7 @@ export const BusinessWorkspacePage: React.FC = () => {
         jobTitle: newLeadRole || undefined,
         type: newContactType,
         status: newContactType === 'PARTNER' ? 'ACTIVE' : 'NEW',
-        score: Number(newContactScore) || 75,
+        score: Number.isFinite(Number(newContactScore)) ? Number(newContactScore) : 0,
         estimatedValue: Number(newLeadValue) || 0,
         partnerTier: newContactType === 'PARTNER' ? newPartnerTier : undefined,
         notes: newContactNotes.trim() || undefined
@@ -1081,7 +1179,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                 </div>
                 <span className="metric-badge positive">{savedBrands.length} Saved</span>
               </div>
-              <div className="metric-value">{bName || brandProfile.brandName}</div>
+              <div className="metric-value">{bName || brandProfile.brandName || orgDisplayName || 'No Brand Saved'}</div>
               <div className="metric-label">Active Brand Identity Profile</div>
             </div>
           </div>
@@ -1219,7 +1317,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                       <span className="badge badge-neutral" style={{ fontSize: '10px' }}>{proj.category}</span>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#5F6B85' }}>
-                      <span>Due: {proj.dueDate}</span>
+                      <span>Due: {proj.dueDate ? String(proj.dueDate).slice(0, 10) : 'Ongoing'}</span>
                       <span>Progress: {proj.progress}%</span>
                     </div>
                     <div style={{ width: '100%', height: '4px', borderRadius: '2px', background: '#E8ECF5' }}>
@@ -1318,6 +1416,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                 <input
                   type="text"
                   className="input-field"
+                  placeholder="Enter your brand or organization name"
                   value={bName}
                   onChange={(e) => setBName(e.target.value)}
                   required
@@ -1331,6 +1430,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                 <input
                   type="text"
                   className="input-field"
+                  placeholder="Enter your brand tagline"
                   value={bTagline}
                   onChange={(e) => setBTagline(e.target.value)}
                 />
@@ -1404,6 +1504,7 @@ export const BusinessWorkspacePage: React.FC = () => {
               <input
                 type="text"
                 className="input-field"
+                placeholder="e.g. Clear, authoritative, approachable"
                 value={bVoice}
                 onChange={(e) => setBVoice(e.target.value)}
               />
@@ -1416,6 +1517,7 @@ export const BusinessWorkspacePage: React.FC = () => {
               <textarea
                 className="input-field"
                 rows={2}
+                placeholder="Describe your ideal customers or audience segments..."
                 value={bAudience}
                 onChange={(e) => setBAudience(e.target.value)}
               />
@@ -1428,6 +1530,7 @@ export const BusinessWorkspacePage: React.FC = () => {
               <textarea
                 className="input-field"
                 rows={2}
+                placeholder="List core brand values and differentiators..."
                 value={bValues}
                 onChange={(e) => setBValues(e.target.value)}
               />
@@ -1440,6 +1543,7 @@ export const BusinessWorkspacePage: React.FC = () => {
               <textarea
                 className="input-field"
                 rows={2}
+                placeholder="Write or draft your brand mission statement..."
                 value={bMission}
                 onChange={(e) => setBMission(e.target.value)}
               />
@@ -1827,8 +1931,8 @@ export const BusinessWorkspacePage: React.FC = () => {
                   Appear directly at the top of Zunme Web Search when customers query your exact services. Pay only when someone clicks.
                 </p>
                 <div className="starter-ad-specs">
-                  <span>Est. Clicks: <strong>25 - 45 / day</strong></span>
-                  <span>Avg CPC: <strong>$0.28 - $0.35</strong></span>
+                  <span>Model: <strong>PPC</strong></span>
+                  <span>Preset Budget: <strong>$10/day</strong></span>
                 </div>
                 <button
                   type="button"
@@ -1869,8 +1973,8 @@ export const BusinessWorkspacePage: React.FC = () => {
                   Broadcast your brand banner across Zunme affiliated networks. Fixed low cost per 1,000 verified human impressions.
                 </p>
                 <div className="starter-ad-specs">
-                  <span>Est. Views: <strong>4,200 / day</strong></span>
-                  <span>Est. CPM: <strong>$3.50</strong></span>
+                  <span>Model: <strong>PPV</strong></span>
+                  <span>Preset Budget: <strong>$15/day</strong></span>
                 </div>
                 <button
                   type="button"
@@ -1911,8 +2015,8 @@ export const BusinessWorkspacePage: React.FC = () => {
                   Showcase your catalog item with product image, price tag, store name, and instant "Shop Now" direct checkout button.
                 </p>
                 <div className="starter-ad-specs">
-                  <span>Est. Clicks: <strong>40 - 70 / day</strong></span>
-                  <span>Direct ROAS: <strong>High Intent</strong></span>
+                  <span>Model: <strong>Shopping PPC</strong></span>
+                  <span>Preset Budget: <strong>$20/day</strong></span>
                 </div>
                 <button
                   type="button"
@@ -1953,8 +2057,8 @@ export const BusinessWorkspacePage: React.FC = () => {
                   Tell your small business story with a short video promo, viewer duration tracking, and clickable call-to-action overlay.
                 </p>
                 <div className="starter-ad-specs">
-                  <span>Est. Views: <strong>6,500 / day</strong></span>
-                  <span>Completion Rate: <strong>~72%</strong></span>
+                  <span>Model: <strong>Video PPV</strong></span>
+                  <span>Preset Budget: <strong>$25/day</strong></span>
                 </div>
                 <button
                   type="button"
@@ -1986,7 +2090,9 @@ export const BusinessWorkspacePage: React.FC = () => {
                 </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span className="badge badge-success">Bridge Connected to Zunme Ads</span>
+                <span className={`badge ${user ? 'badge-success' : 'badge-neutral'}`}>
+                  {user ? `${adCampaignsCount} Saved Campaigns` : 'Sign In Required'}
+                </span>
               </div>
             </div>
 
@@ -2156,7 +2262,9 @@ export const BusinessWorkspacePage: React.FC = () => {
                     }}
                   >
                     <CheckCircle2 size={16} color="#059669" />
-                    <span>Campaign live in Zunme Ads sandbox! Bidding is active.</span>
+                    <span>
+                      Campaign saved to Zunme Ads database{deployedAdId ? ` (ID: ${deployedAdId})` : ''}.
+                    </span>
                   </div>
                 )}
               </div>
@@ -2188,7 +2296,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <span className="ad-preview-pill">Sponsored</span>
                     <span style={{ fontSize: '11.5px', color: '#059669', fontWeight: '600', wordBreak: 'break-all', overflowWrap: 'anywhere' }}>
-                      https://zunme.ai/partner/{brandProfile.brandName ? brandProfile.brandName.toLowerCase().replace(/\s+/g, '-') : 'small-business'}
+                      https://zunme.ai/partner/{(bName || brandProfile.brandName || orgDisplayName || 'small-business').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'small-business'}
                     </span>
                   </div>
                   <h4 style={{ fontSize: '16px', fontWeight: '800', color: '#1D4ED8', margin: 0, cursor: 'pointer', textDecoration: 'underline' }}>
@@ -2208,7 +2316,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                         fontWeight: '700'
                       }}
                     >
-                      Model: {starterPaymentModel === 'PPC' ? 'Pay Per Click ($0.32 avg)' : 'Pay Per View ($3.50 CPM)'}
+                      Model: {starterPaymentModel === 'PPC' ? 'Pay Per Click' : 'Pay Per View'} • ${starterAdBudget}/day
                     </span>
                     <button
                       type="button"
@@ -2235,7 +2343,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                   Need Organic Content or Ad Copy Variations?
                 </h4>
                 <p style={{ fontSize: '12.5px', color: '#5F6B85', margin: '3px 0 0 0' }}>
-                  Generate multi-platform social posts, blog outlines, or email newsletters grounded in your brand identity ({brandProfile.brandName}).
+                  Generate multi-platform social posts, blog outlines, or email newsletters grounded in your brand identity ({bName || brandProfile.brandName || orgDisplayName || 'No Brand Selected'}).
                 </p>
               </div>
               <NavLink to="/app/builders" className="btn btn-outline btn-sm">
@@ -2283,12 +2391,24 @@ export const BusinessWorkspacePage: React.FC = () => {
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <h3 style={{ fontSize: '16px', fontWeight: '800', color: '#111625', margin: 0 }}>
-                      nErgy CRM Enterprise Bridge: Synchronized
+                      {crmError
+                        ? 'nErgy CRM Enterprise Bridge: Connection Error'
+                        : crmConnectedStatus === 'CONNECTED'
+                          ? 'nErgy CRM Enterprise Bridge: Synchronized'
+                          : 'nErgy CRM Enterprise Bridge: Disconnected'}
                     </h3>
-                    <span className="badge badge-success">Live Database</span>
+                    <span className={`badge ${crmError ? 'badge-error' : crmConnectedStatus === 'CONNECTED' ? 'badge-success' : 'badge-neutral'}`}>
+                      {crmError
+                        ? 'Error'
+                        : crmSyncConnections.some((c) => String(c.status || '').toUpperCase() === 'ACTIVE')
+                          ? 'Live Database + External Sync'
+                          : 'Live Database'}
+                    </span>
                   </div>
                   <p style={{ fontSize: '13px', color: '#5F6B85', margin: '3px 0 0 0' }}>
-                    Real-time persistence across contacts, leads, sales opportunities, and partner relationships.
+                    {crmError
+                      ? crmError
+                      : 'Real-time persistence across contacts, leads, sales opportunities, and partner relationships.'}
                   </p>
                 </div>
               </div>
@@ -2365,7 +2485,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                 Average AI Lead Score
               </span>
               <div style={{ fontSize: '28px', fontWeight: '900', color: '#111625', marginTop: '4px' }}>
-                {crmMetrics?.averageLeadScore || 50} / 100
+                {crmMetrics?.averageLeadScore ?? 0} / 100
               </div>
               <div style={{ fontSize: '12px', color: '#059669', marginTop: '4px' }}>
                 {crmMetrics?.newLeadsCount || 0} new uncontacted leads
@@ -2424,8 +2544,12 @@ export const BusinessWorkspacePage: React.FC = () => {
                   className="btn btn-outline btn-sm"
                   onClick={() => {
                     setCrmSubTab('copilot');
-                    const target = copilotQuery.trim() || 'Starlight AI';
-                    handleRunCopilotAction('PROSPECT_RESEARCH', target);
+                    const target = copilotQuery.trim();
+                    if (target) {
+                      handleRunCopilotAction('PROSPECT_RESEARCH', target);
+                    } else {
+                      showToast('Enter a company or prospect name below to research.', 'info');
+                    }
                   }}
                   disabled={copilotLoading}
                   style={{ fontSize: '11px', padding: '4px 10px', borderColor: '#D8B4FE', color: '#6E56CF', background: '#FFFFFF' }}
@@ -2504,7 +2628,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                     placeholder={`Search ${crmSubTab}...`}
                     value={crmSearch}
                     onChange={(e) => setCrmSearch(e.target.value)}
-                    style={{ paddingLeft: '32px', fontSize: '12.5px', height: '34px', width: '100%' }}
+                    style={{ padding: '4px 12px 4px 32px', fontSize: '12.5px', height: '34px', width: '100%', boxSizing: 'border-box', lineHeight: 'normal' }}
                   />
                 </div>
 
@@ -2512,7 +2636,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                   className="input-field"
                   value={crmStatusFilter}
                   onChange={(e) => setCrmStatusFilter(e.target.value)}
-                  style={{ fontSize: '12.5px', height: '34px', minWidth: '130px' }}
+                  style={{ fontSize: '12.5px', padding: '4px 12px', height: '34px', minWidth: '130px', boxSizing: 'border-box', lineHeight: 'normal' }}
                 >
                   <option value="ALL">All Statuses</option>
                   {crmSubTab === 'deals' ? (
@@ -2663,7 +2787,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                                   onClick={() => {
                                     setNewDealContactId(contact.id);
                                     setNewDealTitle(`${contact.company || contact.name} Opportunity`);
-                                    setNewDealValue(contact.estimatedValue || 15000);
+                                    setNewDealValue(contact.estimatedValue ?? 0);
                                     setIsDealModalOpen(true);
                                   }}
                                   title="Create sales deal for this contact"
@@ -3033,12 +3157,14 @@ export const BusinessWorkspacePage: React.FC = () => {
                               <Target size={14} color="#6E56CF" />
                               <strong style={{ fontSize: '13px', color: '#6E56CF' }}>Structured Prospect Opportunity</strong>
                             </div>
-                            <span className="badge badge-success">Lead Score: {msg.structuredProspect.score || 80}/100</span>
+                            <span className="badge badge-success">
+                              Lead Score: {(msg.structuredProspect as { leadScore?: number; score?: number }).leadScore ?? msg.structuredProspect.score ?? 0}/100
+                            </span>
                           </div>
                           <div style={{ fontSize: '12.5px', display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px', marginBottom: '10px' }}>
                             <div><strong>Company:</strong> {msg.structuredProspect.company}</div>
                             <div><strong>Contact:</strong> {msg.structuredProspect.firstName} {msg.structuredProspect.lastName}</div>
-                            <div><strong>Role:</strong> {msg.structuredProspect.role || 'Decision-Maker'}</div>
+                            <div><strong>Role:</strong> {(msg.structuredProspect as { jobTitle?: string; role?: string }).jobTitle || msg.structuredProspect.role || 'N/A'}</div>
                             <div><strong>Est. Value:</strong> ${Number(msg.structuredProspect.estimatedValue || 0).toLocaleString()} USD</div>
                             <div><strong>Email:</strong> {msg.structuredProspect.email}</div>
                             <div><strong>Phone:</strong> {msg.structuredProspect.phone || 'N/A'}</div>
@@ -3072,8 +3198,9 @@ export const BusinessWorkspacePage: React.FC = () => {
                     e.preventDefault();
                     if (copilotQuery.trim() && !copilotLoading) {
                       const q = copilotQuery.trim();
-                      if (q.toLowerCase().includes('starlight') || q.toLowerCase().startsWith('research')) {
-                        handleRunCopilotAction('PROSPECT_RESEARCH', q.replace(/^research\s+/i, '').trim() || 'Starlight AI');
+                      const researchTarget = q.replace(/^research\s+/i, '').trim();
+                      if (q.toLowerCase().startsWith('research') && researchTarget && researchTarget.toLowerCase() !== 'research') {
+                        handleRunCopilotAction('PROSPECT_RESEARCH', researchTarget);
                       } else {
                         handleRunCopilotAction('CHAT', q);
                       }
@@ -3178,7 +3305,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                   className="input-field"
                   value={crmActivityFilter}
                   onChange={(e) => setCrmActivityFilter(e.target.value)}
-                  style={{ fontSize: '12px', padding: '4px 10px', height: '32px' }}
+                  style={{ fontSize: '12px', padding: '4px 10px', height: '34px', boxSizing: 'border-box', lineHeight: 'normal' }}
                 >
                   <option value="ALL">All Activity Types</option>
                   <option value="NOTE">📝 Notes</option>
@@ -3737,9 +3864,28 @@ export const BusinessWorkspacePage: React.FC = () => {
             </div>
 
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                showToast('Priority ticket dispatched to B4B America Client Relations & Zunme Ops! Response in under 1 hour.', 'success');
+                if (!supportSubject.trim() || !supportMessage.trim() || isSubmittingSupport) return;
+                setIsSubmittingSupport(true);
+                try {
+                  const res = await apiClient.createSupportTicket({
+                    subject: supportSubject.trim(),
+                    category: 'Technical',
+                    priority: 'High',
+                    message: supportMessage.trim()
+                  });
+                  if (!res.success) {
+                    throw new Error('Failed to submit support ticket.');
+                  }
+                  setSupportSubject('');
+                  setSupportMessage('');
+                  showToast(`Priority ticket ${res.ticket?.id || ''} saved to support queue!`, 'success');
+                } catch (err: unknown) {
+                  showToast(err instanceof Error ? err.message : 'Failed to submit priority ticket.', 'error');
+                } finally {
+                  setIsSubmittingSupport(false);
+                }
               }}
               style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxWidth: '640px' }}
             >
@@ -3750,7 +3896,10 @@ export const BusinessWorkspacePage: React.FC = () => {
                 <input
                   type="text"
                   className="input-field"
+                  value={supportSubject}
+                  onChange={(e) => setSupportSubject(e.target.value)}
                   placeholder="e.g. Inquiring about custom CRM webhook endpoint mapping"
+                  disabled={isSubmittingSupport}
                   required
                 />
               </div>
@@ -3762,14 +3911,22 @@ export const BusinessWorkspacePage: React.FC = () => {
                 <textarea
                   className="input-field"
                   rows={4}
+                  value={supportMessage}
+                  onChange={(e) => setSupportMessage(e.target.value)}
                   placeholder="Provide context on your workflow or question..."
+                  disabled={isSubmittingSupport}
                   required
                 />
               </div>
 
-              <button type="submit" className="btn btn-primary" style={{ alignSelf: 'flex-start', background: '#059669', borderColor: '#059669' }}>
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={isSubmittingSupport}
+                style={{ alignSelf: 'flex-start', background: '#059669', borderColor: '#059669' }}
+              >
                 <Mail size={14} />
-                <span>Send Priority Ticket</span>
+                <span>{isSubmittingSupport ? 'Sending...' : 'Send Priority Ticket'}</span>
               </button>
             </form>
           </div>
@@ -3911,11 +4068,28 @@ export const BusinessWorkspacePage: React.FC = () => {
         currentStatus={crmConnectedStatus}
         purposeDescription="Synchronizes real-time qualified website leads, conversational research insights, and customer deal stages into your active CRM pipeline."
         knownPermissions={['crm.leads.read', 'crm.leads.write', 'crm.deals.write', 'webhooks.ingest']}
-        onConnect={() => {
-          setCrmConnectedStatus('CONNECTED');
-          showToast('nErgy CRM connection verified and authorized in sandbox', 'success');
+        onConnect={async () => {
+          const externalConn = crmSyncConnections[0];
+          if (externalConn) {
+            if (String(externalConn.status || '').toUpperCase() !== 'ACTIVE') {
+              await apiClient.updateCrmSyncConnectionStatus(externalConn.id, 'ACTIVE');
+            }
+            await apiClient.testCrmSyncConnection(externalConn.id);
+            await fetchCrmData();
+            setCrmConnectedStatus('CONNECTED');
+            showToast('External CRM connection verified via live endpoint.', 'success');
+          } else {
+            await fetchCrmData();
+            setCrmConnectedStatus('CONNECTED');
+            showToast('Internal nErgy CRM database connection verified.', 'success');
+          }
         }}
-        onDisconnect={() => {
+        onDisconnect={async () => {
+          const externalConn = crmSyncConnections[0];
+          if (externalConn) {
+            await apiClient.updateCrmSyncConnectionStatus(externalConn.id, 'DISABLED');
+            await fetchCrmData();
+          }
           setCrmConnectedStatus('DISCONNECTED');
           showToast('nErgy CRM disconnected', 'info');
         }}
@@ -3925,7 +4099,7 @@ export const BusinessWorkspacePage: React.FC = () => {
       <B4BAmericaBookingModal
         isOpen={isB4BBookingOpen}
         onClose={() => setIsB4BBookingOpen(false)}
-        brandName={brandProfile.brandName}
+        brandName={bName || brandProfile.brandName || orgDisplayName || ''}
         onBookingConfirmed={(booking) => {
           showToast(`Training session booked with B4B America for ${booking.date} at ${booking.time}!`, 'success');
         }}

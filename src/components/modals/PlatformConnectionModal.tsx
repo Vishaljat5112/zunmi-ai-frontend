@@ -24,9 +24,9 @@ export interface PlatformConnectionModalProps {
   knownPermissions?: string[];
   description?: string;
   purposeDescription?: string;
-  onToggleStatus?: (newStatus: 'CONNECTED' | 'DISCONNECTED') => void;
-  onConnect?: () => void;
-  onDisconnect?: () => void;
+  onToggleStatus?: (newStatus: 'CONNECTED' | 'DISCONNECTED') => void | Promise<void>;
+  onConnect?: () => void | Promise<void>;
+  onDisconnect?: () => void | Promise<void>;
 }
 
 export const PlatformConnectionModal: React.FC<PlatformConnectionModalProps> = ({
@@ -52,25 +52,30 @@ export const PlatformConnectionModal: React.FC<PlatformConnectionModalProps> = (
   ];
   const effectiveDesc = purposeDescription || description || 'Authorizes Zunme AI to coordinate scheduled broadcasts, sync engagement metrics, and optimize multi-channel reach.';
   const [isProcessing, setIsProcessing] = useState(false);
-  const [error] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
   const isConnected = currentStatus === 'CONNECTED';
 
-  const handleAction = () => {
+  const handleAction = async () => {
+    if (isProcessing) return;
+    setError(null);
     setIsProcessing(true);
-    setTimeout(() => {
-      setIsProcessing(false);
+    try {
       if (isConnected) {
-        if (onDisconnect) onDisconnect();
-        else if (onToggleStatus) onToggleStatus('DISCONNECTED');
+        if (onDisconnect) await onDisconnect();
+        else if (onToggleStatus) await onToggleStatus('DISCONNECTED');
       } else {
-        if (onConnect) onConnect();
-        else if (onToggleStatus) onToggleStatus('CONNECTED');
+        if (onConnect) await onConnect();
+        else if (onToggleStatus) await onToggleStatus('CONNECTED');
       }
       onClose();
-    }, 600);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Connection request failed.');
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
