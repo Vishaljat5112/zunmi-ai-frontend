@@ -74,6 +74,86 @@ export const AppShell: React.FC = () => {
   const [crmModuleEnabled, setCrmModuleEnabled] = useState(true);
   const location = useLocation();
   const [officeSectionOpen, setOfficeSectionOpen] = useState<boolean>(() => location.pathname.startsWith('/user/office'));
+
+  type SidebarGroupId =
+    | 'ai-workspace'
+    | 'ai-creation-studio'
+    | 'assets-marketplace'
+    | 'productivity-office'
+    | 'business-tools'
+    | 'account-support';
+
+  const getActiveSidebarGroup = useCallback((pathname: string): SidebarGroupId | null => {
+    if (
+      pathname.startsWith('/user/chat') || pathname === '/app/chat' ||
+      pathname.startsWith('/user/search') || pathname === '/app/search' || pathname.startsWith('/search') ||
+      pathname.startsWith('/user/agents') || pathname === '/app/agents' || pathname === '/agents' ||
+      pathname.startsWith('/user/coding') || pathname === '/app/coding' || pathname === '/coding'
+    ) return 'ai-workspace';
+
+    if (
+      pathname.startsWith('/user/builders') || pathname === '/app/builders' ||
+      pathname.startsWith('/user/design') || pathname === '/app/design' || pathname === '/design' ||
+      pathname === '/branding' || pathname === '/app/branding' ||
+      pathname.startsWith('/user/animation') || pathname === '/app/animation' || pathname === '/animation'
+    ) return 'ai-creation-studio';
+
+    if (
+      pathname.startsWith('/warehouse') ||
+      pathname.startsWith('/creator') ||
+      pathname.startsWith('/user/library') || pathname === '/app/library' ||
+      pathname.startsWith('/store') || pathname.startsWith('/shop') ||
+      pathname.startsWith('/merchant-zone') || pathname.startsWith('/merchant')
+    ) return 'assets-marketplace';
+
+    if (
+      pathname.startsWith('/user/spreadsheets') || pathname === '/app/spreadsheets' || pathname === '/spreadsheets' ||
+      pathname.startsWith('/user/office') ||
+      pathname.startsWith('/user/charts') || pathname === '/charts'
+    ) return 'productivity-office';
+
+    if (
+      pathname.startsWith('/zbox') ||
+      pathname.startsWith('/seo') ||
+      pathname.startsWith('/user/mvp') || pathname.startsWith('/mvp')
+    ) return 'business-tools';
+
+    if (
+      pathname.startsWith('/user/history') || pathname === '/app/history' ||
+      pathname.startsWith('/user/usage') || pathname === '/app/usage' ||
+      pathname.startsWith('/user/settings') || pathname === '/app/settings' ||
+      pathname.startsWith('/user/support') || pathname === '/app/support'
+    ) return 'account-support';
+
+    return null;
+  }, []);
+
+  const activeSidebarGroup = getActiveSidebarGroup(location.pathname);
+
+  const [openSidebarGroups, setOpenSidebarGroups] = useState<Record<SidebarGroupId, boolean>>(() => {
+    const initial = getActiveSidebarGroup(location.pathname);
+    return {
+      'ai-workspace': initial === 'ai-workspace' || initial === null,
+      'ai-creation-studio': initial === 'ai-creation-studio',
+      'assets-marketplace': initial === 'assets-marketplace',
+      'productivity-office': initial === 'productivity-office',
+      'business-tools': initial === 'business-tools',
+      'account-support': initial === 'account-support'
+    };
+  });
+
+  useEffect(() => {
+    if (activeSidebarGroup) {
+      setOpenSidebarGroups((prev) => (prev[activeSidebarGroup] ? prev : { ...prev, [activeSidebarGroup]: true }));
+    }
+    if (location.pathname.startsWith('/user/office')) {
+      setOfficeSectionOpen(true);
+    }
+  }, [activeSidebarGroup, location.pathname]);
+
+  const toggleSidebarGroup = (groupId: SidebarGroupId) => {
+    setOpenSidebarGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
   const navigate = useNavigate();
   const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
   useMobileDrawer(mobileMenuOpen, closeMobileMenu, location.pathname, location.search);
@@ -770,6 +850,7 @@ export const AppShell: React.FC = () => {
 
             {/* Core Navigation Links */}
             <nav className="sidebar-nav-list" aria-label="Main Navigation">
+              {/* Standalone Home */}
               <NavLink
                 to="/user/home"
                 className={() => `sidebar-nav-item ${location.pathname === '/user' || location.pathname === '/user/home' || location.pathname === '/user/dashboard' || location.pathname === '/app' || location.pathname === '/app/home' || location.pathname === '/app/dashboard' ? 'active' : ''}`}
@@ -779,246 +860,366 @@ export const AppShell: React.FC = () => {
                 <span>Home</span>
               </NavLink>
 
-              <NavLink
-                to="/user/chat"
-                className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/chat' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <MessageSquare size={17} />
-                <span>Ask Zunme</span>
-              </NavLink>
-
-              <NavLink
-                to="/user/search"
-                className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/search' || location.pathname.startsWith('/search') ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Search size={17} />
-                <span>Web Search</span>
-              </NavLink>
-
-              <NavLink
-                to="/user/builders"
-                className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/builders' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <PenTool size={17} />
-                <span>AI Content Builders</span>
-              </NavLink>
-
-              <NavLink
-                to="/user/design"
-                className={() => `sidebar-nav-item ${location.pathname === '/user/design' || location.pathname.startsWith('/user/design/editor') || location.pathname === '/app/design' || location.pathname === '/design' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Palette size={17} />
-                <span>Creative Design Studio</span>
-              </NavLink>
-
-              <NavLink
-                to="/user/design/advertising"
-                className={() => `sidebar-nav-item ${location.pathname.startsWith('/user/design/advertising') || location.pathname === '/design/advertising' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Megaphone size={17} />
-                <span>Advertising Creatives</span>
-              </NavLink>
-
-              <NavLink
-                to="/user/design/branding"
-                className={() => `sidebar-nav-item ${location.pathname.startsWith('/user/design/branding') || location.pathname === '/branding' || location.pathname === '/app/branding' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Sparkles size={17} />
-                <span>Brand Identity Studio</span>
-              </NavLink>
-
-              <NavLink
-                to="/warehouse/dashboard"
-                className={() => `sidebar-nav-item ${location.pathname.startsWith('/warehouse') ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Package size={17} />
-                <span>AI Warehouse</span>
-              </NavLink>
-
-              <NavLink
-                to="/creator/marketplace"
-                className={() => `sidebar-nav-item ${location.pathname.startsWith('/creator') ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Sparkles size={17} />
-                <span>Creator Marketplace</span>
-              </NavLink>
-
-              <NavLink
-                to="/user/library"
-                className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/library' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Bookmark size={17} />
-                <span>My Library</span>
-              </NavLink>
-
-              <NavLink
-                to="/user/spreadsheets"
-                className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/spreadsheets' || location.pathname === '/spreadsheets' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <FileSpreadsheet size={17} />
-                <span>Data & Spreadsheets</span>
-              </NavLink>
-
-              {/* Expandable AI Lytics for Office Section */}
+              {/* A. AI Workspace */}
               <div style={{ marginTop: '4px' }}>
                 <button
                   type="button"
-                  className={`sidebar-nav-item ${location.pathname.startsWith('/user/office') ? 'active' : ''}`}
-                  style={{ width: '100%', justifyContent: 'space-between', background: 'transparent', border: 'none', cursor: 'pointer' }}
-                  onClick={() => setOfficeSectionOpen((prev) => !prev)}
-                  aria-expanded={officeSectionOpen}
+                  className={`sidebar-nav-item ${activeSidebarGroup === 'ai-workspace' ? 'active' : ''}`}
+                  style={{ width: '100%', justifyContent: 'space-between', background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 700 }}
+                  onClick={() => toggleSidebarGroup('ai-workspace')}
+                  aria-expanded={openSidebarGroups['ai-workspace']}
                 >
                   <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <FileText size={17} />
-                    <span>AI Lytics for Office</span>
+                    <MessageSquare size={17} />
+                    <span>AI Workspace</span>
                   </span>
-                  {officeSectionOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                  {openSidebarGroups['ai-workspace'] ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
                 </button>
-                {officeSectionOpen && (
-                  <div style={{ paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '2px', marginTop: '2px' }}>
+                <div style={{ display: 'grid', gridTemplateRows: openSidebarGroups['ai-workspace'] ? '1fr' : '0fr', transition: 'grid-template-rows 0.25s ease' }}>
+                  <div style={{ overflow: 'hidden', paddingLeft: '14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
                     <NavLink
-                      to="/user/office/word-processor"
-                      className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+                      to="/user/chat"
+                      className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/chat' ? 'active' : ''}`}
                       onClick={() => setMobileMenuOpen(false)}
                     >
-                      <FileText size={15} />
-                      <span>Word Processor</span>
+                      <MessageSquare size={16} />
+                      <span>Ask Zunme</span>
+                    </NavLink>
+
+                    <NavLink
+                      to="/user/search"
+                      className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/search' || location.pathname.startsWith('/search') ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Search size={16} />
+                      <span>Web Search</span>
+                    </NavLink>
+
+                    <NavLink
+                      to="/user/agents"
+                      className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/agents' || location.pathname === '/agents' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Bot size={16} />
+                      <span>Zunme AI Agents</span>
+                    </NavLink>
+
+                    <NavLink
+                      to="/user/coding"
+                      className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/coding' || location.pathname === '/coding' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Code size={16} />
+                      <span>Coding &amp; Git Studio</span>
                     </NavLink>
                   </div>
-                )}
+                </div>
               </div>
 
-              <NavLink
-                to="/user/charts"
-                className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname.startsWith('/user/charts') || location.pathname === '/charts' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <BarChart2 size={17} />
-                <span>EgoLytics BFOV Charts</span>
-                {!chartsModuleEnabled && user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN' && (
-                  <span style={{ fontSize: '10px', background: '#FEE2E2', color: '#EF4444', padding: '1px 6px', borderRadius: '4px', fontWeight: '700', marginLeft: 'auto' }}>
-                    Disabled
+              {/* B. AI Creation Studio */}
+              <div style={{ marginTop: '4px' }}>
+                <button
+                  type="button"
+                  className={`sidebar-nav-item ${activeSidebarGroup === 'ai-creation-studio' ? 'active' : ''}`}
+                  style={{ width: '100%', justifyContent: 'space-between', background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 700 }}
+                  onClick={() => toggleSidebarGroup('ai-creation-studio')}
+                  aria-expanded={openSidebarGroups['ai-creation-studio']}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <Palette size={17} />
+                    <span>AI Creation Studio</span>
                   </span>
-                )}
-              </NavLink>
+                  {openSidebarGroups['ai-creation-studio'] ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                </button>
+                <div style={{ display: 'grid', gridTemplateRows: openSidebarGroups['ai-creation-studio'] ? '1fr' : '0fr', transition: 'grid-template-rows 0.25s ease' }}>
+                  <div style={{ overflow: 'hidden', paddingLeft: '14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    <NavLink
+                      to="/user/builders"
+                      className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/builders' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <PenTool size={16} />
+                      <span>AI Content Builders</span>
+                    </NavLink>
 
-              <NavLink
-                to="/user/agents"
-                className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/agents' || location.pathname === '/agents' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Bot size={17} />
-                <span>Zunme AI Agents</span>
-              </NavLink>
+                    <NavLink
+                      to="/user/design"
+                      className={() => `sidebar-nav-item ${location.pathname === '/user/design' || location.pathname.startsWith('/user/design/editor') || location.pathname === '/app/design' || location.pathname === '/design' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Palette size={16} />
+                      <span>Creative Design Studio</span>
+                    </NavLink>
 
-              <NavLink
-                to="/user/coding"
-                className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/coding' || location.pathname === '/coding' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Code size={17} />
-                <span>Coding &amp; Git Studio</span>
-              </NavLink>
+                    <NavLink
+                      to="/user/design/advertising"
+                      className={() => `sidebar-nav-item ${location.pathname.startsWith('/user/design/advertising') || location.pathname === '/design/advertising' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Megaphone size={16} />
+                      <span>Advertising Creatives</span>
+                    </NavLink>
 
-              <NavLink
-                to="/user/animation"
-                className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/animation' || location.pathname === '/animation' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Film size={17} />
-                <span>Animation &amp; Characters</span>
-              </NavLink>
+                    <NavLink
+                      to="/user/design/branding"
+                      className={() => `sidebar-nav-item ${location.pathname.startsWith('/user/design/branding') || location.pathname === '/branding' || location.pathname === '/app/branding' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Sparkles size={16} />
+                      <span>Brand Identity Studio</span>
+                    </NavLink>
 
-              <NavLink
-                to="/store"
-                className={() => `sidebar-nav-item ${location.pathname.startsWith('/store') || location.pathname.startsWith('/shop') ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <ShoppingBag size={17} />
-                <span>Zunme Store</span>
-              </NavLink>
+                    <NavLink
+                      to="/user/animation"
+                      className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/animation' || location.pathname === '/animation' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Film size={16} />
+                      <span>Animation &amp; Characters</span>
+                    </NavLink>
+                  </div>
+                </div>
+              </div>
 
-              <NavLink
-                to="/merchant-zone"
-                className={() => `sidebar-nav-item ${location.pathname.startsWith('/merchant-zone') || location.pathname.startsWith('/merchant') ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Store size={17} />
-                <span>Merchant Zone</span>
-              </NavLink>
+              {/* C. Assets & Marketplace */}
+              <div style={{ marginTop: '4px' }}>
+                <button
+                  type="button"
+                  className={`sidebar-nav-item ${activeSidebarGroup === 'assets-marketplace' ? 'active' : ''}`}
+                  style={{ width: '100%', justifyContent: 'space-between', background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 700 }}
+                  onClick={() => toggleSidebarGroup('assets-marketplace')}
+                  aria-expanded={openSidebarGroups['assets-marketplace']}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <Package size={17} />
+                    <span>Assets &amp; Marketplace</span>
+                  </span>
+                  {openSidebarGroups['assets-marketplace'] ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                </button>
+                <div style={{ display: 'grid', gridTemplateRows: openSidebarGroups['assets-marketplace'] ? '1fr' : '0fr', transition: 'grid-template-rows 0.25s ease' }}>
+                  <div style={{ overflow: 'hidden', paddingLeft: '14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    <NavLink
+                      to="/warehouse/dashboard"
+                      className={() => `sidebar-nav-item ${location.pathname.startsWith('/warehouse') ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Package size={16} />
+                      <span>AI Warehouse</span>
+                    </NavLink>
 
-              <NavLink
-                to="/zbox"
-                className={() => `sidebar-nav-item ${location.pathname.startsWith('/zbox') ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Mail size={17} />
-                <span>zBox Mail &amp; Share</span>
-              </NavLink>
+                    <NavLink
+                      to="/creator/marketplace"
+                      className={() => `sidebar-nav-item ${location.pathname.startsWith('/creator') ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Sparkles size={16} />
+                      <span>Creator Marketplace</span>
+                    </NavLink>
 
-              <NavLink
-                to="/seo/crawler"
-                className={() => `sidebar-nav-item ${location.pathname.startsWith('/seo') ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <SearchCheck size={17} />
-                <span>SEO &amp; Web Crawler</span>
-              </NavLink>
+                    <NavLink
+                      to="/user/library"
+                      className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/library' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Bookmark size={16} />
+                      <span>My Library</span>
+                    </NavLink>
 
-              <NavLink
-                to="/user/mvp"
-                className={() => `sidebar-nav-item ${location.pathname.startsWith('/user/mvp') || location.pathname.startsWith('/mvp') ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Layers size={17} />
-                <span>MVP Platform Suite</span>
-              </NavLink>
+                    <NavLink
+                      to="/store"
+                      className={() => `sidebar-nav-item ${location.pathname.startsWith('/store') || location.pathname.startsWith('/shop') ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <ShoppingBag size={16} />
+                      <span>Zunme Store</span>
+                    </NavLink>
 
-              <NavLink
-                to="/user/history"
-                className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/history' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Clock size={17} />
-                <span>History</span>
-              </NavLink>
+                    <NavLink
+                      to="/merchant-zone"
+                      className={() => `sidebar-nav-item ${location.pathname.startsWith('/merchant-zone') || location.pathname.startsWith('/merchant') ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Store size={16} />
+                      <span>Merchant Zone</span>
+                    </NavLink>
+                  </div>
+                </div>
+              </div>
 
-              <NavLink
-                to="/user/usage"
-                className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/usage' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <CreditCard size={17} />
-                <span>Usage & Plan</span>
-              </NavLink>
+              {/* D. Productivity & Office */}
+              <div style={{ marginTop: '4px' }}>
+                <button
+                  type="button"
+                  className={`sidebar-nav-item ${activeSidebarGroup === 'productivity-office' ? 'active' : ''}`}
+                  style={{ width: '100%', justifyContent: 'space-between', background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 700 }}
+                  onClick={() => toggleSidebarGroup('productivity-office')}
+                  aria-expanded={openSidebarGroups['productivity-office']}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <FileSpreadsheet size={17} />
+                    <span>Productivity &amp; Office</span>
+                  </span>
+                  {openSidebarGroups['productivity-office'] ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                </button>
+                <div style={{ display: 'grid', gridTemplateRows: openSidebarGroups['productivity-office'] ? '1fr' : '0fr', transition: 'grid-template-rows 0.25s ease' }}>
+                  <div style={{ overflow: 'hidden', paddingLeft: '14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    <NavLink
+                      to="/user/spreadsheets"
+                      className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/spreadsheets' || location.pathname === '/spreadsheets' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <FileSpreadsheet size={16} />
+                      <span>Data &amp; Spreadsheets</span>
+                    </NavLink>
 
-              <NavLink
-                to="/user/settings"
-                className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/settings' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <Settings size={17} />
-                <span>Settings</span>
-              </NavLink>
+                    {/* Preserved Expandable AI Lytics for Office Section */}
+                    <div>
+                      <button
+                        type="button"
+                        className={`sidebar-nav-item ${location.pathname.startsWith('/user/office') ? 'active' : ''}`}
+                        style={{ width: '100%', justifyContent: 'space-between', background: 'transparent', border: 'none', cursor: 'pointer' }}
+                        onClick={() => setOfficeSectionOpen((prev) => !prev)}
+                        aria-expanded={officeSectionOpen}
+                      >
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <FileText size={16} />
+                          <span>AI Lytics for Office</span>
+                        </span>
+                        {officeSectionOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                      </button>
+                      {officeSectionOpen && (
+                        <div style={{ paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '2px', marginTop: '2px' }}>
+                          <NavLink
+                            to="/user/office/word-processor"
+                            className={({ isActive }) => `sidebar-nav-item ${isActive ? 'active' : ''}`}
+                            onClick={() => setMobileMenuOpen(false)}
+                          >
+                            <FileText size={15} />
+                            <span>Word Processor</span>
+                          </NavLink>
+                        </div>
+                      )}
+                    </div>
 
-              <NavLink
-                to="/user/support"
-                className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/support' ? 'active' : ''}`}
-                onClick={() => setMobileMenuOpen(false)}
-              >
-                <LifeBuoy size={17} />
-                <span>Help & Support</span>
-              </NavLink>
+                    <NavLink
+                      to="/user/charts"
+                      className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname.startsWith('/user/charts') || location.pathname === '/charts' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <BarChart2 size={16} />
+                      <span>EgoLytics BFOV Charts</span>
+                      {!chartsModuleEnabled && user?.role !== 'ADMIN' && user?.role !== 'SUPER_ADMIN' && (
+                        <span style={{ fontSize: '10px', background: '#FEE2E2', color: '#EF4444', padding: '1px 6px', borderRadius: '4px', fontWeight: '700', marginLeft: 'auto' }}>
+                          Disabled
+                        </span>
+                      )}
+                    </NavLink>
+                  </div>
+                </div>
+              </div>
+
+              {/* E. Business & Tools */}
+              <div style={{ marginTop: '4px' }}>
+                <button
+                  type="button"
+                  className={`sidebar-nav-item ${activeSidebarGroup === 'business-tools' ? 'active' : ''}`}
+                  style={{ width: '100%', justifyContent: 'space-between', background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 700 }}
+                  onClick={() => toggleSidebarGroup('business-tools')}
+                  aria-expanded={openSidebarGroups['business-tools']}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <Layers size={17} />
+                    <span>Business &amp; Tools</span>
+                  </span>
+                  {openSidebarGroups['business-tools'] ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                </button>
+                <div style={{ display: 'grid', gridTemplateRows: openSidebarGroups['business-tools'] ? '1fr' : '0fr', transition: 'grid-template-rows 0.25s ease' }}>
+                  <div style={{ overflow: 'hidden', paddingLeft: '14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    <NavLink
+                      to="/zbox"
+                      className={() => `sidebar-nav-item ${location.pathname.startsWith('/zbox') ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Mail size={16} />
+                      <span>zBox Mail &amp; Share</span>
+                    </NavLink>
+
+                    <NavLink
+                      to="/seo/crawler"
+                      className={() => `sidebar-nav-item ${location.pathname.startsWith('/seo') ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <SearchCheck size={16} />
+                      <span>SEO &amp; Web Crawler</span>
+                    </NavLink>
+
+                    <NavLink
+                      to="/user/mvp"
+                      className={() => `sidebar-nav-item ${location.pathname.startsWith('/user/mvp') || location.pathname.startsWith('/mvp') ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Layers size={16} />
+                      <span>MVP Platform Suite</span>
+                    </NavLink>
+                  </div>
+                </div>
+              </div>
+
+              {/* F. Account & Support */}
+              <div style={{ marginTop: '4px' }}>
+                <button
+                  type="button"
+                  className={`sidebar-nav-item ${activeSidebarGroup === 'account-support' ? 'active' : ''}`}
+                  style={{ width: '100%', justifyContent: 'space-between', background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 700 }}
+                  onClick={() => toggleSidebarGroup('account-support')}
+                  aria-expanded={openSidebarGroups['account-support']}
+                >
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <Settings size={17} />
+                    <span>Account &amp; Support</span>
+                  </span>
+                  {openSidebarGroups['account-support'] ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                </button>
+                <div style={{ display: 'grid', gridTemplateRows: openSidebarGroups['account-support'] ? '1fr' : '0fr', transition: 'grid-template-rows 0.25s ease' }}>
+                  <div style={{ overflow: 'hidden', paddingLeft: '14px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    <NavLink
+                      to="/user/history"
+                      className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/history' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Clock size={16} />
+                      <span>History</span>
+                    </NavLink>
+
+                    <NavLink
+                      to="/user/usage"
+                      className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/usage' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <CreditCard size={16} />
+                      <span>Usage &amp; Plan</span>
+                    </NavLink>
+
+                    <NavLink
+                      to="/user/settings"
+                      className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/settings' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Settings size={16} />
+                      <span>Settings</span>
+                    </NavLink>
+
+                    <NavLink
+                      to="/user/support"
+                      className={({ isActive }) => `sidebar-nav-item ${isActive || location.pathname === '/app/support' ? 'active' : ''}`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <LifeBuoy size={16} />
+                      <span>Help &amp; Support</span>
+                    </NavLink>
+                  </div>
+                </div>
+              </div>
             </nav>
           </>
         )}
