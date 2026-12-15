@@ -378,6 +378,7 @@ textarea.input-field {
   width: 100%;
   max-width: 560px;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
   border: 1px solid var(--color-border);
   animation: scaleIn 200ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -398,6 +399,7 @@ textarea.input-field {
   position: fixed;
   bottom: 24px;
   right: 24px;
+  max-width: calc(100vw - 48px);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -425,7 +427,7 @@ textarea.input-field {
 
 /* Media Queries & Responsive Helpers */
 html, body, #root {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
 }
 
@@ -434,7 +436,7 @@ html, body, #root {
     display: none !important;
   }
 
-  /* Make tables horizontally scrollable without breaking layouts */
+  /* Make unwrapped tables horizontally scrollable without breaking layouts; preserve native table layout inside scroll wrappers */
   .table-responsive,
   table {
     display: block;
@@ -444,14 +446,22 @@ html, body, #root {
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Modals full fluid sizing on tablet & mobile */
+  .table-responsive table,
+  .table-container table,
+  .table-wrapper table {
+    display: table;
+    overflow-x: visible;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Modals full fluid sizing on narrow mobile viewports */
   .modal-container,
   .hire-modal-container,
   .paywall-modal-container {
-    width: 94% !important;
-    max-width: 94% !important;
-    margin: 16px auto !important;
-    padding: 18px 16px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
     max-height: 92vh !important;
     max-height: 92dvh !important;
     overflow-y: auto !important;
@@ -463,7 +473,8 @@ html, body, #root {
   .toast-container {
     left: 16px;
     right: 16px;
-    bottom: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    max-width: calc(100vw - 32px);
   }
   .toast {
     width: 100%;
@@ -555,9 +566,13 @@ html, body, #root {
   }
 
   .dashboard-header-actions > .btn {
-    flex: 1;
-    min-width: 140px;
+    flex: 1 1 auto;
+    min-width: min(140px, 100%);
     justify-content: center;
+  }
+
+  .modal-backdrop {
+    padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
   }
 }
 
@@ -580,6 +595,8 @@ html, body, #root {
   .btn {
     font-size: 12px;
     padding: 6px 12px;
+    white-space: normal;
+    text-align: center;
   }
 }
 

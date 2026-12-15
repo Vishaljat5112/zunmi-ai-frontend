@@ -166,8 +166,8 @@ export const AudioPreviewWidget: React.FC<AudioPreviewWidgetProps> = ({
       }}
     >
       {/* Top Meta Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
           <div
             style={{
               width: '32px',
@@ -177,13 +177,14 @@ export const AudioPreviewWidget: React.FC<AudioPreviewWidgetProps> = ({
               color: '#6E56CF',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center'
+              justifyContent: 'center',
+              flexShrink: 0
             }}
           >
             <Music size={16} />
           </div>
-          <div>
-            <h4 style={{ fontSize: '13.5px', fontWeight: '800', color: '#111625', margin: 0 }}>
+          <div style={{ minWidth: 0 }}>
+            <h4 style={{ fontSize: '13.5px', fontWeight: '800', color: '#111625', margin: 0, overflowWrap: 'anywhere' }}>
               {title}
             </h4>
             <span style={{ fontSize: '11px', color: '#5F6B85' }}>
@@ -192,7 +193,7 @@ export const AudioPreviewWidget: React.FC<AudioPreviewWidgetProps> = ({
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
           <span
             className={`badge ${hasAudioResource ? 'badge-success' : 'badge-neutral'}`}
             style={{ fontSize: '10px', textTransform: 'uppercase' }}
@@ -253,6 +254,7 @@ export const AudioPreviewWidget: React.FC<AudioPreviewWidgetProps> = ({
           onChange={handleSeek}
           style={{
             flex: 1,
+            minWidth: 0,
             height: '5px',
             accentColor: '#6E56CF',
             cursor: 'pointer'
@@ -350,7 +352,7 @@ export const AudioPreviewWidget: React.FC<AudioPreviewWidgetProps> = ({
             gap: '6px'
           }}
         >
-          <Sparkles size={13} color="#6E56CF" />
+          <Sparkles size={13} color="#6E56CF" style={{ flexShrink: 0 }} />
           <span>
             <strong>Synthesizer Preview:</strong> Renders visual waveform and timeline. To generate production audio tracks, connect an external model endpoint (e.g. ElevenLabs/Suno) in Admin Integrations.
           </span>

@@ -719,7 +719,7 @@ export const SEOWorkspacePage: React.FC = () => {
             {/* SUBTAB 1: EXTRACTED METADATA */}
             {crawlerActiveSubTab === 'metadata' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '14px' }}>
                   <div style={{ padding: '14px', background: '#FAFBFD', border: '1px solid #E8ECF5', borderRadius: '10px' }}>
                     <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'block', marginBottom: '4px' }}>
                       Extracted Meta Title
@@ -757,7 +757,7 @@ export const SEOWorkspacePage: React.FC = () => {
                   </span>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '12px' }}>
                   <div style={{ padding: '12px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px' }}>
                     <span style={{ fontSize: '11px', color: '#64748B', display: 'block', fontWeight: 600 }}>Robots Directives</span>
                     <strong style={{ fontSize: '12.5px', color: '#0F172A' }}>{lastCrawledData.robots}</strong>
@@ -804,7 +804,7 @@ export const SEOWorkspacePage: React.FC = () => {
                         gap: '12px'
                       }}
                     >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1, minWidth: '280px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1, minWidth: 'min(100%, 260px)' }}>
                         <div style={{ width: '48px', height: '48px', borderRadius: '8px', overflow: 'hidden', background: '#E2E8F0', flexShrink: 0 }}>
                           <img
                             src={img.url}
@@ -815,8 +815,8 @@ export const SEOWorkspacePage: React.FC = () => {
                             }}
                           />
                         </div>
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '3px' }}>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 8px', marginBottom: '3px' }}>
                             <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Extracted Alt-Text:</span>
                             <span className="badge badge-success" style={{ fontSize: '10.5px', padding: '1px 6px' }}>{img.status}</span>
                           </div>
@@ -842,7 +842,7 @@ export const SEOWorkspacePage: React.FC = () => {
             {/* SUBTAB 3: EXTRACTED TEXT & HEADINGS (ZUNME TYPES) */}
             {crawlerActiveSubTab === 'text' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: '12px' }}>
                   <div style={{ padding: '14px', background: '#FAFBFD', border: '1px solid #E8ECF5', borderRadius: '10px' }}>
                     <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', display: 'block', marginBottom: '4px' }}>
                       Topic Cluster Classification (Zunme Types)
@@ -896,7 +896,7 @@ export const SEOWorkspacePage: React.FC = () => {
                   <p style={{ fontSize: '13px', color: '#475569', lineHeight: 1.6, margin: '0 0 12px 0' }}>
                     Unlike standard web crawlers that only fetch raw HTML, Zunme nTel™ renders web applications in a secure headless browser sandbox. It evaluates client-side JavaScript execution, parses semantic heading nodes, verifies responsive smartphone touch targets, and captures high-resolution image alt-text to provide genuine zero-hallucination research citations to the Zunme AI assistant.
                   </p>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '10px' }}>
                     <div style={{ padding: '10px', background: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px' }}>
                       <strong style={{ display: 'block', color: '#059669', marginBottom: '2px' }}>1. Headless Render</strong>
                       Executes JS &amp; DOM mutations
@@ -922,7 +922,7 @@ export const SEOWorkspacePage: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
           <div className="glass-panel" style={{ padding: 'var(--space-4)' }}>
             <form onSubmit={handleAddKeyword} style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-              <div style={{ flex: 1, minWidth: '280px' }}>
+              <div style={{ flex: 1, minWidth: 'min(100%, 240px)' }}>
                 <input
                   type="text"
                   className="input-field"
@@ -935,7 +935,7 @@ export const SEOWorkspacePage: React.FC = () => {
 
               <select
                 className="input-field"
-                style={{ width: '200px' }}
+                style={{ width: 'min(100%, 200px)' }}
                 value={marketRegion}
                 onChange={(e) => setMarketRegion(e.target.value)}
               >
@@ -945,7 +945,7 @@ export const SEOWorkspacePage: React.FC = () => {
                 <option value="European Union (EU)">European Union (EU)</option>
               </select>
 
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                 <button type="submit" className="btn btn-primary">
                   <Plus size={14} />
                   <span>Track Keyword</span>

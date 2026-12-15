@@ -67,7 +67,9 @@ export const DesignCustomSizeModal: React.FC<DesignCustomSizeModalProps> = ({
             borderBottom: '1px solid #E8ECF5',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between'
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '10px'
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -125,7 +127,7 @@ export const DesignCustomSizeModal: React.FC<DesignCustomSizeModalProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+          <div className="form-grid-2" style={{ gap: '12px' }}>
             <div>
               <label htmlFor="custom-width-input" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#111625', marginBottom: '6px' }}>
                 Width (px)
@@ -190,7 +192,7 @@ export const DesignCustomSizeModal: React.FC<DesignCustomSizeModalProps> = ({
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', paddingTop: '4px' }}>
+          <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end', paddingTop: '4px', flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-outline" onClick={onClose}>
               Cancel
             </button>

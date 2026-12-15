@@ -318,7 +318,7 @@
 /* Marketplace Cards Grid */
 .marketplace-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 20px;
 }
 
@@ -417,6 +417,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   padding-top: 14px;
   border-top: 1px solid #F0F3FA;
 }
@@ -466,6 +468,7 @@
 .asset-card-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 14px;
 }
@@ -642,7 +645,7 @@
 /* Tier Matrix 3 Columns */
 .tier-matrix-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
   gap: 16px;
   margin-top: 20px;
 }
@@ -723,7 +726,7 @@
 
 .hire-directory-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
   gap: 20px;
 }
 
@@ -785,6 +788,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   padding: 10px 12px;
   background: #FAFBFD;
   border-radius: 8px;
@@ -795,6 +800,7 @@
 
 .hire-creator-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -930,10 +936,21 @@
 
   .creator-stats-pills {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     width: 100%;
     padding: 10px;
+  }
+
+  .creator-stats-pills > * {
+    border-right: none !important;
+    padding-right: 0 !important;
+  }
+
+  .tier-progression-card,
+  .tier-box,
+  .hire-creator-card {
+    padding: 16px 14px;
   }
 
   .stat-mini-num {

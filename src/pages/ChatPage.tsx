@@ -250,7 +250,9 @@ export const ChatPage: React.FC = () => {
                 fontSize: '12px',
                 fontWeight: '700',
                 outline: 'none',
-                cursor: 'pointer'
+                cursor: 'pointer',
+                maxWidth: '180px',
+                minWidth: 0
               }}
             >
               {models.length > 0 ? (

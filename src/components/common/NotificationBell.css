@@ -95,6 +95,7 @@
   right: 0;
   width: 360px;
   max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 84px);
   background: #FFFFFF;
   border: 1px solid #E2E8F0;
   border-radius: 14px;
@@ -125,18 +126,23 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .notification-header-title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .notification-title-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
 }
 
 .notification-main-title {
@@ -210,6 +216,8 @@
 
 /* Notification List Body */
 .notification-list-body {
+  flex: 1;
+  min-height: 0;
   max-height: 380px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -410,6 +418,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .notif-footer-stats {
@@ -438,16 +449,30 @@
   color: #EF4444;
 }
 
+@media (hover: none) {
+  .notif-item-delete-btn {
+    opacity: 0.78;
+    padding: 5px;
+  }
+}
+
 /* Mobile responsive adjustments */
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .notification-dropdown-panel {
     position: fixed;
-    top: 58px;
+    top: 66px;
     left: 12px;
     right: 12px;
     width: auto;
     max-width: calc(100vw - 24px);
     margin: 0 auto;
-    max-height: calc(100dvh - 76px);
+    max-height: calc(100dvh - 82px);
+  }
+}
+
+@media (max-width: 480px) {
+  .notification-dropdown-panel {
+    top: 58px;
+    max-height: calc(100dvh - 72px);
   }
 }

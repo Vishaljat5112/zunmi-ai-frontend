@@ -201,7 +201,7 @@ export const AdminSocialApprovalsPage: React.FC = () => {
                   flexWrap: 'wrap'
                 }}
               >
-                <div style={{ flex: 1, minWidth: '260px' }}>
+                <div style={{ flex: 1, minWidth: 'min(100%, 260px)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
                     <span className={`badge ${post.approvalStatus === 'APPROVED' ? 'badge-success' : post.approvalStatus === 'PENDING_APPROVAL' ? 'badge-warning' : 'badge-neutral'}`}>
                       {post.approvalStatus}
@@ -245,11 +245,11 @@ export const AdminSocialApprovalsPage: React.FC = () => {
 
       {/* Review Modal */}
       {selectedPost && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
-          <div className="glass-panel" style={{ width: '100%', maxWidth: '680px', maxHeight: '90vh', overflowY: 'auto', padding: '20px', background: '#FFFFFF' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-              <h2 style={{ fontSize: '18px', fontWeight: 800, margin: 0 }}>{selectedPost.title}</h2>
-              <button type="button" className="btn btn-sm btn-ghost" onClick={() => setSelectedPost(null)}>
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(15, 23, 42, 0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'clamp(10px, 3vw, 16px)' }}>
+          <div className="glass-panel" style={{ width: '100%', maxWidth: '680px', maxHeight: '90dvh', overflowY: 'auto', padding: 'clamp(14px, 3vw, 20px)', background: '#FFFFFF' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+              <h2 style={{ fontSize: '18px', fontWeight: 800, margin: 0, minWidth: 0, overflowWrap: 'anywhere' }}>{selectedPost.title}</h2>
+              <button type="button" className="btn btn-sm btn-ghost" style={{ flexShrink: 0 }} onClick={() => setSelectedPost(null)}>
                 <X size={18} />
               </button>
             </div>
@@ -297,7 +297,7 @@ export const AdminSocialApprovalsPage: React.FC = () => {
               </div>
             )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px', marginTop: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '12px', marginTop: '16px' }}>
               <div style={{ padding: '10px', background: '#FAFBFD', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
                 <div style={{ fontSize: '12px', fontWeight: 700, marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <MessageCircle size={13} /> Comments ({comments.length})

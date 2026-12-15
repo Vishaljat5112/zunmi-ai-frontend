@@ -55,6 +55,8 @@
   background: #F1F5F9;
   border: 1px solid #E2E8F0;
   transition: all 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .settings-back-btn:hover {
@@ -72,6 +74,8 @@
   border-radius: 999px;
   text-decoration: none;
   transition: all 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .settings-signin-btn:hover {
@@ -245,6 +249,12 @@ input:checked + .toggle-slider:before {
   gap: 16px;
 }
 
+.settings-profile-form .form-input {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .settings-guest-sync {
   background: #F8FAFC;
   border: 1px solid #E2E8F0;
@@ -295,6 +305,28 @@ input:checked + .toggle-slider:before {
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
+  }
+}
+
+@media (max-width: 480px) {
+  .settings-topbar {
+    height: 56px;
+  }
+
+  .settings-topbar-actions {
+    gap: 8px;
+  }
+
+  .settings-back-btn span {
+    display: none;
+  }
+
+  .settings-back-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
   }
 }
 

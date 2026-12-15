@@ -504,16 +504,9 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    flex-wrap: wrap;
     width: 100%;
     padding-bottom: 2px;
-  }
-
-  .calendar-filters-group::-webkit-scrollbar {
-    display: none;
   }
 
   .filter-label {
@@ -618,65 +611,10 @@
   .tab-text-short {
     display: inline !important;
   }
-
-  /* Segmented 4-Column Tabs Grid on Mobile — Zero Clipping, All 4 Tabs Fit 100% */
-  .social-scheduler-tabs {
-    display: grid !important;
-    grid-template-columns: repeat(4, 1fr) !important;
-    gap: 4px !important;
-    padding: 4px !important;
-    margin: 6px 0 14px 0 !important;
-    border-radius: 10px !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-    overflow: hidden !important;
-    background: #FFFFFF !important;
-    border: 1px solid #E2E8F0 !important;
-  }
-
-  .social-scheduler-tabs .tab-item-btn {
-    width: 100% !important;
-    min-width: 0 !important;
-    padding: 7px 2px !important;
-    font-size: 11px !important;
-    gap: 4px !important;
-    justify-content: center !important;
-    text-align: center !important;
-    border-radius: 7px !important;
-    box-sizing: border-box !important;
-  }
-
-  .social-scheduler-tabs .tab-item-btn svg {
-    width: 12px !important;
-    height: 12px !important;
-    flex-shrink: 0 !important;
-  }
-
-  .social-scheduler-tabs .tab-counter-badge {
-    font-size: 9px !important;
-    padding: 1px 4px !important;
-    border-radius: 8px !important;
-    line-height: 1.1 !important;
-  }
 }
 
 .tab-text-short {
   display: none;
-}
-
-@media (max-width: 390px) {
-  .social-scheduler-tabs .tab-item-btn {
-    font-size: 10px !important;
-    padding: 6px 1px !important;
-  }
-
-  .social-scheduler-tabs .tab-item-btn svg {
-    display: none !important;
-  }
-
-  .social-page-title {
-    font-size: 17px !important;
-  }
 }
 
 /* Base Social Scheduler Tabs Container */
@@ -690,6 +628,15 @@
   border-radius: 12px;
   padding: 5px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.social-scheduler-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .social-scheduler-tabs .tab-item-btn {
@@ -707,6 +654,7 @@
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .social-scheduler-tabs .tab-item-btn:hover {
@@ -733,6 +681,41 @@
   border-radius: 10px;
   background: #EDE9FE;
   color: #6E56CF;
+}
+
+@media (max-width: 480px) {
+  .social-scheduler-tabs {
+    gap: 4px;
+    padding: 4px;
+    margin: 6px 0 14px 0;
+    border-radius: 10px;
+  }
+
+  .social-scheduler-tabs .tab-item-btn {
+    padding: 7px 10px;
+    font-size: 11.5px;
+    gap: 5px;
+    border-radius: 7px;
+  }
+
+  .social-scheduler-tabs .tab-item-btn svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+  }
+
+  .social-scheduler-tabs .tab-counter-badge {
+    font-size: 9.5px;
+    padding: 1px 5px;
+    border-radius: 8px;
+    line-height: 1.1;
+  }
+}
+
+@media (max-width: 390px) {
+  .social-page-title {
+    font-size: 17px !important;
+  }
 }
 
 /* Task 7: Month / Week / Day View Switcher, Week Grid & Drag-Drop */
@@ -810,6 +793,12 @@
 .calendar-event-pill.status-failed {
   background: #fef2f2;
   color: #b91c1c;
+}
+
+@media (max-width: 1280px) {
+  .calendar-week-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1024px) {

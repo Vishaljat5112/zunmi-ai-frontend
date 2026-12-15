@@ -146,7 +146,7 @@ export const ChartsMyChartsPage: React.FC = () => {
 
       {/* Search Bar */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
-        <div style={{ position: 'relative', width: '300px' }}>
+        <div style={{ position: 'relative', width: 'min(100%, 300px)' }}>
           <Search size={15} color="#8C97B0" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
           <input
             type="text"
@@ -260,7 +260,7 @@ export const ChartsMyChartsPage: React.FC = () => {
               ? `No diagrams matched "${search}". Clear the search query to view all items.`
               : 'You have not saved any EgoLytics diagrams yet. Create a new diagram from scratch or launch one from the starter templates.'}
           </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <NavLink to="/user/charts/editor" className="btn btn-primary btn-sm" style={{ borderRadius: '8px', padding: '8px 16px' }}>
               <PlusCircle size={14} />
               <span>Create New Diagram</span>

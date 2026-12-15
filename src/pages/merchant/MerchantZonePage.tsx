@@ -446,7 +446,7 @@ export const MerchantZonePage: React.FC = () => {
         <div>
           {/* Table Controls */}
           <div className="merchant-table-controls">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '260px', maxWidth: '420px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 'min(100%, 240px)', maxWidth: '420px' }}>
               <div className="store-search-box" style={{ width: '100%' }}>
                 <Search size={15} color="var(--color-text-muted)" />
                 <input
@@ -679,7 +679,7 @@ export const MerchantZonePage: React.FC = () => {
                     </button>
                   </div>
 
-                  <div style={{ marginTop: '16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 'var(--radius-md)' }}>
+                  <div style={{ marginTop: '16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 18px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 'var(--radius-md)', flexWrap: 'wrap', gap: '12px' }}>
                     <div>
                       <strong style={{ fontSize: '13px', color: '#1E293B', display: 'block' }}>Need a sample feed template?</strong>
                       <span style={{ fontSize: '12px', color: '#64748B' }}>Test the column mapping workflow with our pre-loaded sample catalog.</span>
@@ -1095,7 +1095,7 @@ export const MerchantZonePage: React.FC = () => {
                   <button
                     type="button"
                     className="btn btn-primary"
-                    style={{ alignSelf: 'flex-start', minWidth: '220px' }}
+                    style={{ alignSelf: 'flex-start', minWidth: 'min(100%, 220px)' }}
                     onClick={handleConnectShopify}
                     disabled={shopifyConnecting}
                   >
@@ -1126,14 +1126,14 @@ export const MerchantZonePage: React.FC = () => {
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: 'var(--color-text-primary)', marginBottom: '6px' }}>
                   Remote Feed Endpoint URL
                 </label>
-                <div style={{ display: 'flex', gap: '10px' }}>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                   <input
                     type="url"
                     className="input-field"
                     placeholder="https://yourstore.com/feeds/zunme-catalog.xml"
                     value={feedUrl}
                     onChange={(e) => setFeedUrl(e.target.value)}
-                    style={{ flex: 1 }}
+                    style={{ flex: '1 1 min(100%, 220px)', minWidth: 0 }}
                   />
                   <button
                     type="button"
@@ -1193,7 +1193,7 @@ export const MerchantZonePage: React.FC = () => {
               <p style={{ fontSize: '13px', color: 'var(--color-text-secondary)', lineHeight: 1.5, marginBottom: '14px' }}>
                 Drive 4.5x more buyers to your listings with keyword-triggered Shopping Ads across Zunme Search and the Multi-Platform Advertising (MPA) network.
               </p>
-              <div style={{ display: 'flex', gap: '10px' }}>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                 <NavLink to="/ads/create-campaign" className="btn btn-primary" style={{ textDecoration: 'none' }}>
                   <Megaphone size={15} />
                   <span>Launch Shopping Campaign</span>
@@ -1223,7 +1223,7 @@ export const MerchantZonePage: React.FC = () => {
               <strong>Demo Environment:</strong> Metrics reflect simulated marketplace traffic for prototyping and catalog validation.
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px' }}>
               <div style={{ background: 'var(--color-bg-alt)', padding: '16px', borderRadius: 'var(--radius-md)' }}>
                 <span style={{ fontSize: '12px', color: 'var(--color-text-muted)', fontWeight: 700 }}>Organic vs Boosted Views</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '10px' }}>
@@ -1375,7 +1375,7 @@ export const MerchantZonePage: React.FC = () => {
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '12px', borderTop: '1px solid var(--color-border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '12px', borderTop: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="btn btn-outline"

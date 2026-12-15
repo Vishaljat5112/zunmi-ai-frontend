@@ -11,7 +11,9 @@ import {
   X,
   CheckCircle2,
   AlertCircle,
-  CreditCard
+  CreditCard,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { apiClient } from '../../services/apiClient';
@@ -28,7 +30,10 @@ export const SuperAdminUsersPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'ALL' | UserRole>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'SUSPENDED'>('ALL');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
+  const [failedAvatars, setFailedAvatars] = useState<Record<string, boolean>>({});
   const [updatingRoleUserId, setUpdatingRoleUserId] = useState<string | null>(null);
   const [updatingPlanUserId, setUpdatingPlanUserId] = useState<string | null>(null);
   const [updatingStatusUserId, setUpdatingStatusUserId] = useState<string | null>(null);
@@ -175,6 +180,10 @@ export const SuperAdminUsersPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, roleFilter, statusFilter]);
+
   const filteredUsers = adminUsers.filter((u) => {
     const matchesSearch =
       u.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -184,6 +193,19 @@ export const SuperAdminUsersPage: React.FC = () => {
     const matchesStatus = statusFilter === 'ALL' || u.status === statusFilter;
     return matchesSearch && matchesRole && matchesStatus;
   });
+
+  const total = filteredUsers.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * limit;
+  const paginatedUsers = filteredUsers.slice(startIndex, startIndex + limit);
+  const rangeStart = total === 0 ? 0 : startIndex + 1;
+  const rangeEnd = Math.min(startIndex + limit, total);
+
+  const handleLimitChange = (nextLimit: number) => {
+    setLimit(nextLimit);
+    setPage(1);
+  };
 
   const renderPlanControls = (item: AdminUser, compact = true) => {
     const activePlanValue = selectedPlanByUser[item.id] ?? item.planId ?? '';
@@ -341,7 +363,7 @@ export const SuperAdminUsersPage: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                filteredUsers.map((item) => {
+                paginatedUsers.map((item) => {
                   const isSelf = Boolean(currentUser && String(currentUser.id) === String(item.id));
                   const isRoleBusy = updatingRoleUserId === item.id;
                   const isStatusBusy = updatingStatusUserId === item.id;
@@ -358,17 +380,28 @@ export const SuperAdminUsersPage: React.FC = () => {
                               width: '36px',
                               height: '36px',
                               borderRadius: '50%',
-                              background: item.role === 'SUPER_ADMIN' ? 'rgba(239, 68, 68, 0.2)' : 'rgba(124, 58, 237, 0.2)',
-                              color: item.role === 'SUPER_ADMIN' ? '#F87171' : '#DDD6FE',
+                              background: item.role === 'SUPER_ADMIN' ? '#FEE2E2' : '#EDE9FE',
+                              border: item.role === 'SUPER_ADMIN' ? '1px solid #FECACA' : '1px solid #DDD6FE',
+                              color: item.role === 'SUPER_ADMIN' ? '#DC2626' : '#5B21B6',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
                               fontWeight: '700',
                               fontSize: '13px',
+                              overflow: 'hidden',
                               flexShrink: 0
                             }}
                           >
-                            {item.fullName.charAt(0)}
+                            {item.avatarUrl && !failedAvatars[item.id] ? (
+                              <img
+                                src={item.avatarUrl}
+                                alt={item.fullName}
+                                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                onError={() => setFailedAvatars((prev) => ({ ...prev, [item.id]: true }))}
+                              />
+                            ) : (
+                              (item.fullName || item.email || 'U').trim().charAt(0).toUpperCase()
+                            )}
                           </div>
                           <div>
                             <div style={{ fontWeight: '700', color: '#111625' }}>{item.fullName}</div>
@@ -492,6 +525,66 @@ export const SuperAdminUsersPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Footer */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '12px 16px',
+            borderTop: '1px solid #E8ECF5',
+            gap: '12px',
+            flexWrap: 'wrap'
+          }}
+        >
+          <div style={{ fontSize: '12px', color: '#5F6B85' }}>
+            {total === 0 ? '0 users' : `Showing ${rangeStart}–${rangeEnd} of ${total} users`}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#5F6B85' }}>
+              <span>Rows:</span>
+              <select
+                aria-label="Users per page"
+                className="input-field"
+                value={limit}
+                onChange={(e) => handleLimitChange(Number(e.target.value))}
+                style={{ padding: '4px 8px', fontSize: '12px', height: '30px', width: 'auto', boxSizing: 'border-box', lineHeight: 'normal' }}
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </label>
+
+            <span style={{ fontSize: '12px', color: '#111625', fontWeight: '600' }}>
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <div style={{ display: 'inline-flex', gap: '6px' }}>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={currentPage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft size={14} />
+                <span>Previous</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={total === 0 || currentPage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                <span>Next</span>
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* User Details Modal */}
@@ -512,22 +605,33 @@ export const SuperAdminUsersPage: React.FC = () => {
                     width: '56px',
                     height: '56px',
                     borderRadius: '50%',
-                    background: 'rgba(124, 58, 237, 0.3)',
-                    color: '#DDD6FE',
+                    background: selectedUser.role === 'SUPER_ADMIN' ? '#FEE2E2' : '#EDE9FE',
+                    border: selectedUser.role === 'SUPER_ADMIN' ? '1px solid #FECACA' : '1px solid #DDD6FE',
+                    color: selectedUser.role === 'SUPER_ADMIN' ? '#DC2626' : '#5B21B6',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontSize: '20px',
                     fontWeight: '800',
+                    overflow: 'hidden',
                     flexShrink: 0
                   }}
                 >
-                  {selectedUser.fullName.charAt(0)}
+                  {selectedUser.avatarUrl && !failedAvatars[selectedUser.id] ? (
+                    <img
+                      src={selectedUser.avatarUrl}
+                      alt={selectedUser.fullName}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                      onError={() => setFailedAvatars((prev) => ({ ...prev, [selectedUser.id]: true }))}
+                    />
+                  ) : (
+                    (selectedUser.fullName || selectedUser.email || 'U').trim().charAt(0).toUpperCase()
+                  )}
                 </div>
                 <div style={{ minWidth: 0 }}>
                   <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#111625' }}>{selectedUser.fullName}</h3>
                   <div style={{ color: '#5F6B85', fontSize: '13px', wordBreak: 'break-all' }}>{selectedUser.email}</div>
-                  <div style={{ fontSize: '11px', color: '#8C97B0', marginTop: '2px' }}>User ID: {selectedUser.id}</div>
+                  <div style={{ fontSize: '11px', color: '#8C97B0', marginTop: '2px', wordBreak: 'break-all' }}>User ID: {selectedUser.id}</div>
                 </div>
               </div>
 

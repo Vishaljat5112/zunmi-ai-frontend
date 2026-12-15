@@ -113,6 +113,7 @@ export interface AdminUser {
   id: string;
   fullName: string;
   email: string;
+  avatarUrl?: string;
   role: UserRole;
   status: 'ACTIVE' | 'SUSPENDED';
   planBadge?: string;

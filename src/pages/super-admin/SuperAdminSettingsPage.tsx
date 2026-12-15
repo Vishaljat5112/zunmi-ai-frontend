@@ -173,7 +173,7 @@ export const SuperAdminSettingsPage: React.FC = () => {
             <span className="badge badge-primary">Engine Routing</span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '20px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#111625', marginBottom: '8px' }}>
                 Primary LLM Routing Engine
@@ -230,7 +230,7 @@ export const SuperAdminSettingsPage: React.FC = () => {
             <span className="badge badge-neutral">Platform Protection</span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '20px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '13px', fontWeight: '700', color: '#111625', marginBottom: '8px' }}>
                 Max AI Chats Per Hour (Per Free User)
@@ -295,9 +295,9 @@ export const SuperAdminSettingsPage: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px', background: '#FAFBFD', border: '1px solid #E8ECF5', borderRadius: '10px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', padding: '14px', background: '#FAFBFD', border: '1px solid #E8ECF5', borderRadius: '10px' }}>
+              <div style={{ minWidth: 0, flex: '1 1 240px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <strong style={{ fontSize: '14px', color: '#111625' }}>CRM nErgy Workspace &amp; Bestie AI Copilot</strong>
                   <span className={`badge ${crmModuleEnabled ? 'badge-success' : 'badge-neutral'}`}>
                     {crmModuleEnabled ? 'ENABLED' : 'DISABLED'}
@@ -331,7 +331,7 @@ export const SuperAdminSettingsPage: React.FC = () => {
         </div>
 
         {/* Submit Bar */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '12px' }}>
           <button type="button" className="btn btn-outline" onClick={handleResetDefaults}>
             Cancel Changes
           </button>

@@ -386,7 +386,7 @@ export const LibraryPage: React.FC = () => {
               <p style={{ fontSize: '13.5px', color: '#5F6B85', maxWidth: '440px', margin: '0 auto 20px', lineHeight: '1.5' }}>
                 You haven't saved any conversational research or content blueprints yet. Generate content or run verified web searches and click "Save to Library" to curate your repository.
               </p>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '10px' }}>
                 <NavLink to="/user/chat" className="btn btn-outline btn-sm">
                   Start AI Chat
                 </NavLink>
@@ -418,7 +418,7 @@ export const LibraryPage: React.FC = () => {
               <p style={{ fontSize: '13.5px', color: '#5F6B85', maxWidth: '420px', margin: '0 auto 20px', lineHeight: '1.5' }}>
                 No saved items match your search term{selectedCategory !== 'ALL' ? ` within the ${selectedCategory} category` : ''}. Check for spelling errors or try resetting filters.
               </p>
-              <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: '10px' }}>
                 <button
                   className="btn btn-primary btn-sm"
                   onClick={() => setSearchQuery('')}

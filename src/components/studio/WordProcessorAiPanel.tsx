@@ -458,7 +458,7 @@ export const WordProcessorAiPanel: React.FC<WordProcessorAiPanelProps> = ({
         </div>
 
         {/* Tone & Language */}
-        <div className="wp-ai-section" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+        <div className="wp-ai-section" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))', gap: '8px' }}>
           <div>
             <label className="wp-ai-label">Tone</label>
             <select className="canvas-select" style={{ width: '100%' }} value={writingTone} onChange={(e) => setWritingTone(e.target.value)}>
@@ -479,7 +479,7 @@ export const WordProcessorAiPanel: React.FC<WordProcessorAiPanelProps> = ({
 
         {/* PDF Attachment Preview */}
         <div className="wp-ai-section">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
             <label className="wp-ai-label">PDF Reference</label>
             <button
               type="button"
@@ -555,7 +555,7 @@ export const WordProcessorAiPanel: React.FC<WordProcessorAiPanelProps> = ({
 
         {/* AI Response Preview & Insert/Accept/Reject Controls */}
         <div className="wp-ai-section">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
             <label className="wp-ai-label">AI Response Preview</label>
             {lastResultMeta?.provider && (
               <span style={{ fontSize: '10.5px', color: '#64748B' }}>

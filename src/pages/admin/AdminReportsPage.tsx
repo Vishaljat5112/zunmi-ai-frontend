@@ -93,7 +93,7 @@ export const AdminReportsPage: React.FC = () => {
         </div>
 
         <div className="dashboard-header-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', background: '#FFFFFF', padding: '3px', borderRadius: '10px', border: '1px solid #E8ECF5' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', background: '#FFFFFF', padding: '3px', borderRadius: '10px', border: '1px solid #E8ECF5', maxWidth: '100%' }}>
             {[
               { id: '7d', label: '7 Days' },
               { id: '30d', label: '30 Days' },

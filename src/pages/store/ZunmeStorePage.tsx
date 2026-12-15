@@ -656,8 +656,8 @@ export const ZunmeStorePage: React.FC = () => {
 
       {/* Merchant Callout Bar */}
       <div className="store-merchant-callout">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+          <div style={{ width: '42px', height: '42px', borderRadius: '12px', background: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#FFFFFF', flexShrink: 0 }}>
             <Store size={22} />
           </div>
           <div>
@@ -681,7 +681,7 @@ export const ZunmeStorePage: React.FC = () => {
         <div className="store-modal-backdrop" onClick={() => setActiveItemModal(null)}>
           <div className="store-modal-container" onClick={(e) => e.stopPropagation()}>
             <div className="store-modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                 <span className="badge badge-primary">{activeItemModal.category}</span>
                 <span style={{ fontSize: '13px', color: 'var(--color-text-muted)' }}>ID: {activeItemModal.id}</span>
               </div>
@@ -714,7 +714,7 @@ export const ZunmeStorePage: React.FC = () => {
               </div>
 
               {/* Author & Metrics */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--color-bg-alt)', borderRadius: 'var(--radius-md)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--color-bg-alt)', borderRadius: 'var(--radius-md)', flexWrap: 'wrap', gap: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <div className="store-card-avatar" style={{ width: '32px', height: '32px', fontSize: '14px' }}>
                     {activeItemModal.author.charAt(0)}
@@ -775,7 +775,7 @@ export const ZunmeStorePage: React.FC = () => {
               </div>
 
               {/* Modal Actions */}
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '12px', borderTop: '1px solid var(--color-border)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '12px', borderTop: '1px solid var(--color-border)', flexWrap: 'wrap', gap: '12px' }}>
                 <div>
                   <span style={{ fontSize: '11px', color: 'var(--color-text-muted)', display: 'block' }}>Licensing: {activeItemModal.demoLicense}</span>
                   <strong style={{ fontSize: '20px', color: 'var(--color-primary)' }}>
@@ -783,7 +783,7 @@ export const ZunmeStorePage: React.FC = () => {
                   </strong>
                 </div>
 
-                <div style={{ display: 'flex', gap: '10px' }}>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                   <button
                     type="button"
                     className="btn btn-outline"

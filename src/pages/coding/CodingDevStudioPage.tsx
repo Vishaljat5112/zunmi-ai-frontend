@@ -544,7 +544,7 @@ export const CodingDevStudioPage: React.FC = () => {
 
           {/* Generated Code Output Stage */}
           <div className="codex-editor-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
               <div className="flex items-center gap-2">
                 <Terminal size={16} color="#635BFF" />
                 <strong style={{ fontSize: '14px', color: '#1E293B' }}>{scriptLanguage} Output Canvas</strong>

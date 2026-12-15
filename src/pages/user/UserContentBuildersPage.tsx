@@ -261,8 +261,8 @@ export const UserContentBuildersPage: React.FC = () => {
         </div>
 
         <div className="dashboard-header-actions">
-          <div className="badge badge-primary" style={{ padding: '8px 14px', fontSize: '13px' }}>
-            <Sparkles size={14} style={{ display: 'inline', marginRight: '6px' }} />
+          <div className="badge badge-primary" style={{ padding: '8px 14px', fontSize: '13px', whiteSpace: 'normal', textAlign: 'center' }}>
+            <Sparkles size={14} style={{ display: 'inline', marginRight: '6px', flexShrink: 0 }} />
             19 Core Creative &amp; Business Categories
           </div>
         </div>
@@ -628,7 +628,7 @@ export const UserContentBuildersPage: React.FC = () => {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="form-grid-2">
                   <div>
                     <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#111625', marginBottom: '6px' }}>
                       Tone of Voice

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import {
   Home,
@@ -70,6 +70,27 @@ export const AppShell: React.FC = () => {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileDropdownOpen) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside, true);
+    document.addEventListener('touchstart', handleOutside, true);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside, true);
+      document.removeEventListener('touchstart', handleOutside, true);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [profileDropdownOpen]);
   const [chartsModuleEnabled, setChartsModuleEnabled] = useState(true);
   const [crmModuleEnabled, setCrmModuleEnabled] = useState(true);
   const location = useLocation();
@@ -215,7 +236,7 @@ export const AppShell: React.FC = () => {
 
   if (isAuthLoading && (isCrmRoute || !isPublicRoute)) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', background: '#F8FAFC', gap: '12px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100dvh', background: '#F8FAFC', gap: '12px' }}>
         <div style={{ width: '28px', height: '28px', border: '3px solid #E2E8F0', borderTopColor: '#635BFF', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
         <div style={{ fontSize: '13px', color: '#64748B', fontWeight: 600 }}>Initializing workspace session...</div>
         <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
@@ -1272,7 +1293,7 @@ export const AppShell: React.FC = () => {
             <EcosystemAppsLauncher variant="light" />
             {user && <NotificationBell />}
             {user && (
-              <div className="superadmin-profile-menu-wrap" style={{ position: 'relative' }}>
+              <div className="superadmin-profile-menu-wrap" ref={profileMenuRef} style={{ position: 'relative' }}>
                 <button
                   type="button"
                   className="superadmin-topbar-profile-btn"
@@ -1288,39 +1309,32 @@ export const AppShell: React.FC = () => {
                 </button>
 
                 {profileDropdownOpen && (
-                  <>
-                    <div
-                      className="superadmin-dropdown-backdrop"
-                      onClick={() => setProfileDropdownOpen(false)}
-                      style={{ position: 'fixed', inset: 0, zIndex: 90 }}
-                    />
-                    <div className="superadmin-profile-dropdown" style={{ zIndex: 100 }}>
-                      <div className="dropdown-user-header">
-                        <div className="dropdown-avatar" style={{ background: 'linear-gradient(135deg, #10B981 0%, #6E56CF 100%)' }}>
-                          {displayName.charAt(0).toUpperCase()}
-                        </div>
-                        <div className="dropdown-user-details">
-                          <span className="dropdown-name">{displayName}</span>
-                          <span className="dropdown-email">{user.email || 'user@zunme.ai'}</span>
-                          <span className="dropdown-role-tag" style={{ color: '#059669', background: '#ECFDF5' }}>
-                            {user.role === 'SUPER_ADMIN' ? 'Super Administrator' : user.role === 'ADMIN' ? 'Platform Administrator' : 'Verified Member'}
-                          </span>
-                        </div>
+                  <div className="superadmin-profile-dropdown" style={{ zIndex: 100 }}>
+                    <div className="dropdown-user-header">
+                      <div className="dropdown-avatar" style={{ background: 'linear-gradient(135deg, #10B981 0%, #6E56CF 100%)' }}>
+                        {displayName.charAt(0).toUpperCase()}
                       </div>
-                      <div className="dropdown-divider" />
-                      <button
-                        type="button"
-                        className="dropdown-item dropdown-logout-btn"
-                        onClick={() => {
-                          setProfileDropdownOpen(false);
-                          handleLogout();
-                        }}
-                      >
-                        <LogOut size={15} />
-                        <span>Log Out</span>
-                      </button>
+                      <div className="dropdown-user-details">
+                        <span className="dropdown-name">{displayName}</span>
+                        <span className="dropdown-email">{user.email || 'user@zunme.ai'}</span>
+                        <span className="dropdown-role-tag" style={{ color: '#059669', background: '#ECFDF5' }}>
+                          {user.role === 'SUPER_ADMIN' ? 'Super Administrator' : user.role === 'ADMIN' ? 'Platform Administrator' : 'Verified Member'}
+                        </span>
+                      </div>
                     </div>
-                  </>
+                    <div className="dropdown-divider" />
+                    <button
+                      type="button"
+                      className="dropdown-item dropdown-logout-btn"
+                      onClick={() => {
+                        setProfileDropdownOpen(false);
+                        handleLogout();
+                      }}
+                    >
+                      <LogOut size={15} />
+                      <span>Log Out</span>
+                    </button>
+                  </div>
                 )}
               </div>
             )}

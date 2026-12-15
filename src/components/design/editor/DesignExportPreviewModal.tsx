@@ -62,7 +62,7 @@ export const DesignExportPreviewModal: React.FC<DesignExportPreviewModalProps> =
   return (
     <div className="design-modal-backdrop" role="dialog" aria-modal="true" aria-label="Export Creative Design" onClick={onClose}>
       <div className="design-modal-card" style={{ maxWidth: '720px' }} onClick={(e) => e.stopPropagation()}>
-        <div style={{ padding: '16px 22px', borderBottom: '1px solid #E8ECF5', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ padding: '16px 22px', borderBottom: '1px solid #E8ECF5', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <div>
             <h2 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#111625' }}>
               Preview &amp; Export — {title}
@@ -111,7 +111,7 @@ export const DesignExportPreviewModal: React.FC<DesignExportPreviewModalProps> =
             </div>
           )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '10px' }}>
             <button
               type="button"
               className="btn btn-primary"

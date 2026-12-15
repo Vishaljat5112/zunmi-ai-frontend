@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -23,6 +23,27 @@ export const SuperAdminShell: React.FC = () => {
   const { user, logout, toggleRole } = useApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!profileDropdownOpen) return;
+    const handleOutside = (e: MouseEvent | TouchEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileDropdownOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside, true);
+    document.addEventListener('touchstart', handleOutside, true);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside, true);
+      document.removeEventListener('touchstart', handleOutside, true);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [profileDropdownOpen]);
   const location = useLocation();
   const navigate = useNavigate();
   const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
@@ -147,7 +168,7 @@ export const SuperAdminShell: React.FC = () => {
 
           <div className="topbar-right">
             <NotificationBell />
-            <div className="superadmin-profile-menu-wrap" style={{ position: 'relative' }}>
+            <div className="superadmin-profile-menu-wrap" ref={profileMenuRef} style={{ position: 'relative' }}>
               <button
                 type="button"
                 className="superadmin-topbar-profile-btn"
@@ -163,35 +184,28 @@ export const SuperAdminShell: React.FC = () => {
               </button>
 
               {profileDropdownOpen && (
-                <>
-                  <div
-                    className="superadmin-dropdown-backdrop"
-                    onClick={() => setProfileDropdownOpen(false)}
-                    style={{ position: 'fixed', inset: 0, zIndex: 90 }}
-                  />
-                  <div className="superadmin-profile-dropdown" style={{ zIndex: 100 }}>
-                    <div className="dropdown-user-header">
-                      <div className="dropdown-avatar">{displayName.charAt(0) || 'A'}</div>
-                      <div className="dropdown-user-details">
-                        <span className="dropdown-name">{displayName}</span>
-                        <span className="dropdown-email">{user?.email || 'superadmin@zunme.ai'}</span>
-                        <span className="dropdown-role-tag">Super Administrator</span>
-                      </div>
+                <div className="superadmin-profile-dropdown" style={{ zIndex: 100 }}>
+                  <div className="dropdown-user-header">
+                    <div className="dropdown-avatar">{displayName.charAt(0) || 'A'}</div>
+                    <div className="dropdown-user-details">
+                      <span className="dropdown-name">{displayName}</span>
+                      <span className="dropdown-email">{user?.email || 'superadmin@zunme.ai'}</span>
+                      <span className="dropdown-role-tag">Super Administrator</span>
                     </div>
-                    <div className="dropdown-divider" />
-                    <button
-                      type="button"
-                      className="dropdown-item dropdown-logout-btn"
-                      onClick={() => {
-                        setProfileDropdownOpen(false);
-                        handleLogout();
-                      }}
-                    >
-                      <LogOut size={15} />
-                      <span>Log Out</span>
-                    </button>
                   </div>
-                </>
+                  <div className="dropdown-divider" />
+                  <button
+                    type="button"
+                    className="dropdown-item dropdown-logout-btn"
+                    onClick={() => {
+                      setProfileDropdownOpen(false);
+                      handleLogout();
+                    }}
+                  >
+                    <LogOut size={15} />
+                    <span>Log Out</span>
+                  </button>
+                </div>
               )}
             </div>
           </div>

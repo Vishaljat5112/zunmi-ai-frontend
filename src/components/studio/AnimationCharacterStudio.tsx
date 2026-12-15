@@ -300,7 +300,7 @@ export const AnimationCharacterStudio: React.FC = () => {
 
       {/* Right Column: Interactive Character Animation Canvas */}
       <div className="character-preview-stage">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <div>
             <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#1E293B' }}>
               {activeCharacter.name}
@@ -310,7 +310,7 @@ export const AnimationCharacterStudio: React.FC = () => {
             </span>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -388,7 +388,7 @@ export const AnimationCharacterStudio: React.FC = () => {
             <Layers size={14} color="#635BFF" />
             <span>Multi-Angle Turnaround &amp; Motion Assets</span>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))', gap: '10px' }}>
             <div style={{ background: '#FFFFFF', padding: '8px 12px', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px' }}>
               <strong>Front Angle:</strong> <span style={{ color: '#059669' }}>✓ Verified</span>
             </div>

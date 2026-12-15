@@ -43,6 +43,24 @@
   align-items: center;
   justify-content: space-between;
   padding: 4px 8px;
+  flex-shrink: 0;
+}
+
+.admin-brand-section .btn-ghost {
+  color: rgba(255, 255, 255, 0.85);
+  min-width: 36px;
+  min-height: 36px;
+  padding: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.admin-brand-section .btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
 }
 
 .admin-brand-link {
@@ -91,6 +109,7 @@
   flex-direction: column;
   gap: 4px;
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding-right: 2px;
 }
@@ -107,6 +126,11 @@
   text-decoration: none;
   transition: all 0.18s ease;
   border: 1px solid transparent;
+  min-width: 0;
+}
+
+.admin-nav-item svg {
+  flex-shrink: 0;
 }
 
 .admin-nav-item:hover {
@@ -127,7 +151,9 @@
   flex-direction: column;
   gap: var(--space-3);
   padding-top: var(--space-3);
+  padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
 }
 
 .admin-logout-btn {
@@ -209,21 +235,56 @@
 }
 
 .admin-topbar {
+  position: relative;
   height: 68px;
+  flex-shrink: 0;
   padding: 0 var(--space-6);
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  background: transparent;
   border-bottom: 1px solid #E8ECF5;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
-  z-index: 20;
+  z-index: 50;
   box-shadow: 0 2px 8px rgba(30, 20, 60, 0.03);
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
+}
+
+.admin-topbar::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  z-index: -1;
+  pointer-events: none;
+}
+
+.admin-topbar .topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.admin-topbar .topbar-left .btn-ghost {
+  min-width: 36px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+
+.admin-topbar .topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
 }
 
 .admin-breadcrumb {
@@ -244,6 +305,7 @@
 
 .admin-content {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   position: relative;
@@ -279,6 +341,7 @@
     z-index: 100;
     transform: translateX(-100%);
     box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+    overscroll-behavior: contain;
   }
 
   .admin-sidebar.open {
@@ -292,6 +355,7 @@
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     z-index: 95;
+    touch-action: none;
   }
 
   .admin-topbar {
@@ -312,7 +376,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 200px;
+    max-width: 100%;
   }
 
   .admin-breadcrumb {

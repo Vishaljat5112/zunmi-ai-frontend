@@ -47,6 +47,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
 /* Workspace Tabs */
@@ -152,6 +153,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   font-size: 13px;
   color: #166534;
 }
@@ -189,6 +192,7 @@
 
 .diff-line-num {
   width: 50px;
+  flex-shrink: 0;
   padding: 4px 10px;
   text-align: right;
   color: #94A3B8;
@@ -255,6 +259,9 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .codex-editor-stage {
@@ -267,7 +274,7 @@
   line-height: 1.6;
   min-height: 380px;
   max-height: 520px;
-  overflow-y: auto;
+  overflow: auto;
   white-space: pre;
 }
 
@@ -304,6 +311,8 @@
   font-size: 13px;
   line-height: 1.5;
   white-space: pre-wrap;
+  overflow-x: auto;
+  overflow-wrap: anywhere;
 }
 
 /* ==========================================================================

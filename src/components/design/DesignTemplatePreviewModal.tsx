@@ -50,6 +50,7 @@ export const DesignTemplatePreviewModal: React.FC<DesignTemplatePreviewModalProp
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            flexWrap: 'wrap',
             gap: '12px'
           }}
         >
@@ -77,8 +78,9 @@ export const DesignTemplatePreviewModal: React.FC<DesignTemplatePreviewModalProp
               background: '#F4F6FC',
               borderRadius: '14px',
               border: '1px solid #E2E8F0',
-              padding: '24px',
-              minHeight: '280px',
+              padding: '16px',
+              minHeight: '240px',
+              overflow: 'hidden',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
@@ -194,7 +196,7 @@ export const DesignTemplatePreviewModal: React.FC<DesignTemplatePreviewModalProp
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '10px', marginTop: 'auto', paddingTop: '6px' }}>
+            <div style={{ display: 'flex', gap: '10px', marginTop: 'auto', paddingTop: '6px', flexWrap: 'wrap' }}>
               <button type="button" className="btn btn-outline" onClick={onClose} style={{ flex: 1 }}>
                 Cancel
               </button>

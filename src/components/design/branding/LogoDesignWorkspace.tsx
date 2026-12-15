@@ -282,8 +282,11 @@ export const LogoDesignWorkspace: React.FC<LogoDesignWorkspaceProps> = ({
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
+                  flexWrap: 'wrap',
+                  maxWidth: '100%',
                   gap: '14px',
-                  padding: '16px 26px',
+                  padding: '16px 22px',
                   borderRadius: `${Math.max(borderRadius * 1.4, 14)}px`,
                   backgroundColor: primaryColor
                 }}
@@ -326,6 +329,9 @@ export const LogoDesignWorkspace: React.FC<LogoDesignWorkspaceProps> = ({
                   display: 'flex',
                   flexDirection: layout === 'stacked' ? 'column' : 'row',
                   alignItems: 'center',
+                  justifyContent: 'center',
+                  flexWrap: 'wrap',
+                  maxWidth: '100%',
                   gap: '16px'
                 }}
               >

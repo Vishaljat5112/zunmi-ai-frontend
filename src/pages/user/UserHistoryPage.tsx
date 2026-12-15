@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Clock,
@@ -9,7 +9,9 @@ import {
   ArrowRight,
   Plus,
   Check,
-  X
+  X,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import '../../styles/dashboard.css';
@@ -24,13 +26,32 @@ export const UserHistoryPage: React.FC = () => {
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const navigate = useNavigate();
 
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery]);
+
   const filtered = conversations.filter((c) =>
     c.title.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * limit;
+  const paginatedConversations = filtered.slice(startIndex, startIndex + limit);
+  const rangeStart = total === 0 ? 0 : startIndex + 1;
+  const rangeEnd = Math.min(startIndex + limit, total);
+
+  const handleLimitChange = (nextLimit: number) => {
+    setLimit(nextLimit);
+    setPage(1);
+  };
 
   const handleOpen = (id: string) => {
     selectConversation(id);
@@ -105,7 +126,7 @@ export const UserHistoryPage: React.FC = () => {
             No conversation history matching "{searchQuery}".
           </div>
         ) : (
-          filtered.map((conv) => (
+          paginatedConversations.map((conv) => (
             <div
               key={conv.id}
               onClick={() => handleOpen(conv.id)}
@@ -122,7 +143,7 @@ export const UserHistoryPage: React.FC = () => {
               }}
               className="history-row"
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1, overflow: 'hidden' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flex: 1, minWidth: 0, overflow: 'hidden' }}>
                 <div
                   style={{
                     width: '36px',
@@ -171,7 +192,7 @@ export const UserHistoryPage: React.FC = () => {
                     </button>
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
                     <span style={{ fontSize: '14px', fontWeight: '700', color: '#111625', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {conv.title}
                     </span>
@@ -183,7 +204,7 @@ export const UserHistoryPage: React.FC = () => {
               </div>
 
               <div
-                style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: '12px' }}
+                style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}
                 onClick={(e) => e.stopPropagation()}
               >
                 <button
@@ -217,6 +238,67 @@ export const UserHistoryPage: React.FC = () => {
             </div>
           ))
         )}
+
+        {/* Pagination Footer */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingTop: '12px',
+            marginTop: '4px',
+            borderTop: '1px solid #E8ECF5',
+            gap: '12px',
+            flexWrap: 'wrap'
+          }}
+        >
+          <div style={{ fontSize: '12px', color: '#5F6B85' }}>
+            {total === 0 ? '0 conversations' : `Showing ${rangeStart}–${rangeEnd} of ${total} conversations`}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#5F6B85' }}>
+              <span>Rows:</span>
+              <select
+                aria-label="Conversations per page"
+                className="input-field"
+                value={limit}
+                onChange={(e) => handleLimitChange(Number(e.target.value))}
+                style={{ padding: '4px 8px', fontSize: '12px', height: '30px', width: 'auto', boxSizing: 'border-box', lineHeight: 'normal' }}
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </label>
+
+            <span style={{ fontSize: '12px', color: '#111625', fontWeight: '600' }}>
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <div style={{ display: 'inline-flex', gap: '6px' }}>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={currentPage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft size={14} />
+                <span>Previous</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={total === 0 || currentPage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                <span>Next</span>
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

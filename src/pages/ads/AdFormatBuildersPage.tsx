@@ -362,7 +362,7 @@ export const AdFormatBuildersPage: React.FC = () => {
             type="button"
             className="btn btn-primary"
             onClick={handleDeployDraft}
-            style={{ justifyContent: 'center', marginTop: '6px' }}
+            style={{ justifyContent: 'center', marginTop: '6px', whiteSpace: 'normal', textAlign: 'center' }}
           >
             <Send size={15} />
             <span>Save &amp; Generate Formatted Campaign Payload</span>
@@ -437,9 +437,9 @@ export const AdFormatBuildersPage: React.FC = () => {
                       Shop Zunme Store
                     </div>
                   </div>
-                  <div style={{ display: 'flex', gap: '10px' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 95px), 1fr))', gap: '10px' }}>
                     {asins.map(a => (
-                      <div key={a.asin} style={{ flex: 1, border: '1px solid #E2E8F0', borderRadius: '6px', padding: '8px', textAlign: 'center' }}>
+                      <div key={a.asin} style={{ minWidth: 0, border: '1px solid #E2E8F0', borderRadius: '6px', padding: '8px', textAlign: 'center' }}>
                         <div style={{ height: '70px', background: '#F8FAFC', borderRadius: '4px', marginBottom: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <ShoppingBag size={24} color="#D97706" />
                         </div>

@@ -135,12 +135,12 @@ export const TeamAndOrgSettingsPanel: React.FC<{ mode: 'team' | 'settings' }> = 
   };
 
   if (isLoading) {
-    return <div className="glass-panel" style={{ padding: '24px', color: '#64748B' }}>Loading organization...</div>;
+    return <div className="glass-panel" style={{ color: '#64748B' }}>Loading organization...</div>;
   }
 
   if (errorMsg) {
     return (
-      <div className="glass-panel" style={{ padding: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className="glass-panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <span style={{ color: '#DC2626', fontWeight: 600 }}>{errorMsg}</span>
         <button type="button" className="btn btn-outline btn-sm" onClick={loadData}>
           <RefreshCw size={14} /> Retry
@@ -151,7 +151,7 @@ export const TeamAndOrgSettingsPanel: React.FC<{ mode: 'team' | 'settings' }> = 
 
   if (mode === 'settings') {
     return (
-      <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <div className="panel-header" style={{ marginBottom: '4px' }}>
           <div className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Settings size={18} /> Organization Settings
@@ -194,7 +194,7 @@ export const TeamAndOrgSettingsPanel: React.FC<{ mode: 'team' | 'settings' }> = 
   }
 
   return (
-    <div className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div className="panel-header">
         <div className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Users size={18} /> Team &amp; Access ({members.length})
@@ -213,7 +213,7 @@ export const TeamAndOrgSettingsPanel: React.FC<{ mode: 'team' | 'settings' }> = 
             onChange={(e) => setInviteEmail(e.target.value)}
             placeholder="Invite teammate by email..."
             required
-            style={{ flex: '1 1 240px', minWidth: '200px', height: '40px', boxSizing: 'border-box' }}
+            style={{ flex: '1 1 240px', minWidth: 'min(100%, 200px)', height: '40px', boxSizing: 'border-box' }}
           />
           <select
             className="input-field"
@@ -250,14 +250,14 @@ export const TeamAndOrgSettingsPanel: React.FC<{ mode: 'team' | 'settings' }> = 
                 flexWrap: 'wrap'
               }}
             >
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#1E293B' }}>{m.email}</div>
+              <div style={{ minWidth: 0, flex: '1 1 180px' }}>
+                <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#1E293B', overflowWrap: 'anywhere' }}>{m.email}</div>
                 <div style={{ fontSize: '12px', color: '#64748B', marginTop: '2px' }}>
                   Status: {m.status} • Role: {m.role}
                 </div>
               </div>
               {isAdmin && m.role !== 'OWNER' && (
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                   <select
                     className="input-field"
                     value={m.role}

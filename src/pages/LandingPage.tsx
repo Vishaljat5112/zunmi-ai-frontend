@@ -470,7 +470,7 @@ export const LandingPage: React.FC = () => {
                   Unlike traditional ad-supported platforms that monitor user data, Zunme empowers individuals and small business owners with confidential workspace capabilities and private zBox email accounts.
                 </p>
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '10px', paddingTop: '10px' }}>
                 <button
                   type="button"
                   className="btn btn-secondary"

@@ -97,7 +97,7 @@ export const ChartsTemplatesPage: React.FC = () => {
           ))}
         </div>
 
-        <div style={{ position: 'relative', width: '280px' }}>
+        <div style={{ position: 'relative', width: 'min(100%, 280px)' }}>
           <Search size={15} color="#8C97B0" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
           <input
             type="text"

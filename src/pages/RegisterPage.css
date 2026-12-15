@@ -372,6 +372,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-bottom: 8px;
 }
 
@@ -427,6 +429,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   font-size: 11.5px;
   font-weight: 700;
   color: #111625;
@@ -451,7 +455,7 @@
 .register-input-field {
   width: 100%;
   height: 36px;
-  padding: 0 12px 0 36px;
+  padding: 0 38px 0 36px;
   border-radius: 9px;
   border: 1px solid #E2E6F2;
   background: #FAFBFD;
@@ -536,6 +540,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   font-size: 10px;
 }
 
@@ -880,14 +886,16 @@
   }
 }
 
-/* Safeguard for laptops/displays with short vertical height (e.g., <= 620px) */
-@media (max-height: 620px) and (min-width: 961px) {
+/* Safeguard for laptops/displays with short vertical height (e.g., 1366x768, 1280x720) */
+@media (max-height: 820px) and (min-width: 961px) {
   .register-viewport {
     height: auto;
     min-height: 100vh;
+    min-height: 100dvh;
     max-height: none;
     overflow-y: auto;
-    padding: 14px 24px;
+    overflow-x: hidden;
+    padding: 18px 24px;
   }
   .register-split-container {
     max-height: none;
@@ -913,7 +921,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   margin-bottom: 4px;
 }
 
@@ -953,7 +962,7 @@
 
 .sso-platforms-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 5px;
 }
 
@@ -994,9 +1003,15 @@
   text-overflow: ellipsis;
 }
 
+@media (max-width: 540px) {
+  .sso-platforms-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 480px) {
   .sso-platforms-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
   }
   .sso-platform-chip {

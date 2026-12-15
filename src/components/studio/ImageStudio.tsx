@@ -348,7 +348,7 @@ export const ImageStudio: React.FC = () => {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <div className="form-grid-2" style={{ gap: '8px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#5F6B85', marginBottom: '4px' }}>
                       Seed #
@@ -483,11 +483,11 @@ export const ImageStudio: React.FC = () => {
         <div className="modal-overlay" onClick={() => setZoomedImage(null)}>
           <div
             className="modal-card"
-            style={{ maxWidth: '800px', width: '92%', padding: '16px' }}
+            style={{ maxWidth: '800px', width: '100%', padding: '16px' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-header" style={{ marginBottom: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span className="badge badge-primary">{zoomedImage.style}</span>
                 <span className="badge badge-neutral">{zoomedImage.aspectRatio}</span>
                 <span className="badge badge-neutral">{zoomedImage.quality}</span>
@@ -510,7 +510,7 @@ export const ImageStudio: React.FC = () => {
                 {zoomedImage.prompt}
               </p>
 
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <button
                   className="btn btn-outline btn-sm"
                   onClick={() => handleSaveToWarehouse(zoomedImage)}

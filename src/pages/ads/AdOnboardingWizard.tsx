@@ -165,7 +165,7 @@ export const AdOnboardingWizard: React.FC = () => {
             Your business profile for <strong>{businessName}</strong>, targeting parameters, and ad creative have been staged in the Zunme Advertising engine (Demo Prototype Mode).
           </p>
 
-          <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', justifyContent: 'center' }}>
             <NavLink to="/ads/campaigns" className="btn btn-primary" style={{ textDecoration: 'none' }}>
               <Megaphone size={15} />
               <span>View Active Campaigns</span>
@@ -361,7 +361,7 @@ export const AdOnboardingWizard: React.FC = () => {
                 </p>
               </div>
 
-              <div className="ad-wizard-objective-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+              <div className="ad-wizard-objective-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
                 {[
                   { id: 'CONVERSIONS', label: 'Conversions & Sales', desc: 'Drive high-intent purchases and signups' },
                   { id: 'LEADS', label: 'Lead Generation', desc: 'Capture qualified email & phone inquiries' },

@@ -224,7 +224,7 @@ export const UserHelpSupportPage: React.FC = () => {
                   }}
                 >
                   <span>{faq.q}</span>
-                  {openFaq === i ? <ChevronUp size={16} color="#6E56CF" /> : <ChevronDown size={16} color="#8C97B0" />}
+                  {openFaq === i ? <ChevronUp size={16} color="#6E56CF" style={{ flexShrink: 0 }} /> : <ChevronDown size={16} color="#8C97B0" style={{ flexShrink: 0 }} />}
                 </button>
 
                 {openFaq === i && (
@@ -286,11 +286,12 @@ export const UserHelpSupportPage: React.FC = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    gap: '12px'
+                    flexWrap: 'wrap',
+                    gap: '10px 12px'
                   }}
                 >
-                  <div>
-                    <div style={{ fontSize: '13px', fontWeight: '700', color: '#111625' }}>
+                  <div style={{ minWidth: 0, flex: '1 1 200px' }}>
+                    <div style={{ fontSize: '13px', fontWeight: '700', color: '#111625', overflowWrap: 'anywhere' }}>
                       #{String(t.id)} · {String(t.subject || '')}
                     </div>
                     <div style={{ fontSize: '12px', color: '#5F6B85', marginTop: '2px' }}>

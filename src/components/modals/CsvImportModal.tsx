@@ -213,9 +213,12 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
       >
         {/* Header */}
         <div
-          className="panel-header"
           style={{
-            padding: '20px 24px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            padding: 'clamp(14px, 3.5vw, 20px) clamp(16px, 4vw, 24px)',
             borderBottom: '1px solid #E8ECF5',
             background: '#FAFAFC',
             borderTopLeftRadius: '20px',
@@ -223,11 +226,12 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
             margin: 0
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
             <div
               style={{
                 width: '36px',
                 height: '36px',
+                flexShrink: 0,
                 borderRadius: '10px',
                 background: '#EFEBFC',
                 color: '#6E56CF',
@@ -238,8 +242,8 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
             >
               <Table size={18} />
             </div>
-            <div>
-              <h3 style={{ fontSize: '17px', fontWeight: '800', color: '#111625', margin: 0 }}>
+            <div style={{ minWidth: 0 }}>
+              <h3 style={{ fontSize: '17px', fontWeight: '800', color: '#111625', margin: 0, overflowWrap: 'anywhere' }}>
                 {title}
               </h3>
               <span style={{ fontSize: '11px', color: '#5F6B85' }}>CSV Batch Ingestion</span>
@@ -250,7 +254,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
             type="button"
             className="btn-ghost"
             onClick={handleClose}
-            style={{ padding: '6px', borderRadius: '8px', cursor: 'pointer' }}
+            style={{ padding: '6px', borderRadius: '8px', cursor: 'pointer', flexShrink: 0 }}
             aria-label="Close dialog"
           >
             <X size={18} />
@@ -258,7 +262,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
         </div>
 
         {/* Body */}
-        <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ padding: 'clamp(16px, 4vw, 24px)', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <p style={{ fontSize: '13px', color: '#5F6B85', margin: 0 }}>
             {effectiveDesc}
           </p>
@@ -339,10 +343,10 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
                 border: '1px solid #E2E8F0'
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <FileText size={20} color="#6E56CF" />
-                <div>
-                  <strong style={{ fontSize: '13px', color: '#111625', display: 'block' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
+                <FileText size={20} color="#6E56CF" style={{ flexShrink: 0 }} />
+                <div style={{ minWidth: 0 }}>
+                  <strong style={{ fontSize: '13px', color: '#111625', display: 'block', overflowWrap: 'anywhere' }}>
                     {selectedFile.name}
                   </strong>
                   <span style={{ fontSize: '11px', color: '#64748B' }}>
@@ -389,7 +393,7 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
               <span style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#111625', marginBottom: '6px' }}>
                 Previewing First {Math.min(5, parsedRows.length)} Records:
               </span>
-              <div style={{ overflowX: 'auto', border: '1px solid #E8ECF5', borderRadius: '8px', maxHeight: '180px' }}>
+              <div className="table-responsive" style={{ border: '1px solid #E8ECF5', borderRadius: '8px', maxHeight: '180px' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px', textAlign: 'left' }}>
                   <thead style={{ background: '#F8FAFC', position: 'sticky', top: 0 }}>
                     <tr>
@@ -439,14 +443,16 @@ export const CsvImportModal: React.FC<CsvImportModalProps> = ({
         {/* Footer */}
         <div
           style={{
-            padding: '16px 24px',
+            padding: '14px clamp(16px, 4vw, 24px)',
             borderTop: '1px solid #E8ECF5',
             background: '#FAFAFC',
             borderBottomLeftRadius: '20px',
             borderBottomRightRadius: '20px',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between'
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '10px'
           }}
         >
           <button

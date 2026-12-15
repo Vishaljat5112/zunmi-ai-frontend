@@ -212,7 +212,7 @@ export const SuperAdminDashboardPage: React.FC = () => {
 
           {/* Real DB Monthly Registration Growth Chart */}
           <div style={{ padding: '16px 0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '140px', gap: '12px', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '140px', gap: 'clamp(4px, 2vw, 12px)', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
               {monthlyGrowth.length === 0 ? (
                 <div style={{ width: '100%', textAlign: 'center', fontSize: '12px', color: '#8C97B0', alignSelf: 'center' }}>
                   No registration history available yet.
@@ -223,7 +223,7 @@ export const SuperAdminDashboardPage: React.FC = () => {
                   const isLatest = idx === monthlyGrowth.length - 1;
                   const barHeight = countNum === 0 ? '4px' : `${Math.max(12, Math.round((countNum / maxGrowthCount) * 100))}%`;
                   return (
-                    <div key={bar.ym || bar.month} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: '8px' }}>
+                    <div key={bar.ym || bar.month} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: '8px' }}>
                       <span style={{ fontSize: '11px', fontWeight: '700', color: isLatest ? '#6E56CF' : '#8C97B0' }}>
                         {countNum.toLocaleString()}
                       </span>
@@ -248,7 +248,7 @@ export const SuperAdminDashboardPage: React.FC = () => {
               )}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#94A3B8' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px 12px', fontSize: '12px', color: '#94A3B8' }}>
               <span>Average Daily Signups (30d): <strong>+{avgDailySignups} accounts</strong></span>
               <span>Conversion to Paid Tier: <strong>{paidConversionRate}%</strong></span>
             </div>
@@ -297,7 +297,7 @@ export const SuperAdminDashboardPage: React.FC = () => {
                   gap: '12px'
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', overflow: 'hidden' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1, overflow: 'hidden' }}>
                   <span
                     className={`status-chip ${
                       logStatus === 'SUCCESS' ? 'success' : logStatus === 'WARNING' ? 'warning' : 'danger'

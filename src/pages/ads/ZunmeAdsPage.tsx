@@ -1006,7 +1006,7 @@ export const ZunmeAdsPage: React.FC = () => {
                 <label style={{ display: 'block', fontSize: '12px', fontWeight: '800', color: '#111625', marginBottom: '8px' }}>
                   Payment &amp; Bidding Model (PPC vs PPV / CPM)
                 </label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <div className="form-grid-2">
                   <button
                     type="button"
                     onClick={() => setCPricingModel('PPC')}
@@ -1865,7 +1865,7 @@ export const ZunmeAdsPage: React.FC = () => {
                   <div
                     style={{
                       display: 'grid',
-                      gridTemplateColumns: '1fr 1fr',
+                      gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))',
                       gap: '8px',
                       paddingTop: '8px',
                       borderTop: '1px solid #F1F5F9'
@@ -2351,7 +2351,7 @@ export const ZunmeAdsPage: React.FC = () => {
                 </div>
 
                 {/* 3 Pillars Grid */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', textAlign: 'center', marginBottom: '10px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 100px), 1fr))', gap: '8px', textAlign: 'center', marginBottom: '10px' }}>
                   <div style={{ padding: '8px', background: '#FFFFFF', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
                     <span style={{ fontSize: '10.5px', color: '#64748B', display: 'block' }}>1. Ad Relevance</span>
                     <strong style={{ fontSize: '14px', color: '#111625' }}>{dynamicQualityScore.adRelevance}/10</strong>
@@ -2376,6 +2376,8 @@ export const ZunmeAdsPage: React.FC = () => {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '6px',
                     fontSize: '12px'
                   }}
                 >
@@ -2396,7 +2398,7 @@ export const ZunmeAdsPage: React.FC = () => {
                   </span>
                   <span className="badge badge-primary" style={{ fontSize: '10px' }}>Active Matrix</span>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', fontSize: '11.5px', color: '#475569' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '6px', fontSize: '11.5px', color: '#475569' }}>
                   <div><strong>Demographics:</strong> {cAgeMin}-{cAgeMax} yrs • {cGender}</div>
                   <div><strong>Geography:</strong> {cGeoLocation} ({cGeoRadius})</div>
                   <div><strong>Devices:</strong> {cTargetDevices.join(', ')}</div>
@@ -2889,7 +2891,7 @@ export const ZunmeAdsPage: React.FC = () => {
               <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#111625', marginBottom: '8px' }}>
                 Adjust Monthly Spending Ceiling:
               </label>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 90px), 1fr))', gap: '8px' }}>
                 {[1000, 2500, 5000, 10000].map((capVal) => (
                   <button
                     key={capVal}
@@ -2972,7 +2974,7 @@ export const ZunmeAdsPage: React.FC = () => {
           <p style={{ color: '#5F6B85', fontSize: '13px', marginBottom: '16px' }}>
             Configure default bidding strategies, geographic targeting defaults, and advertiser compliance parameters.
           </p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px' }}>
             <div style={{ padding: '16px', background: '#FAFBFD', borderRadius: '12px', border: '1px solid #E8ECF5' }}>
               <strong style={{ fontSize: '14px', color: '#111625', display: 'block', marginBottom: '6px' }}>
                 Auto-Recharge Threshold
@@ -3010,7 +3012,7 @@ export const ZunmeAdsPage: React.FC = () => {
               <span className="badge badge-primary">Dedicated Ads Support</span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', marginTop: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px', marginTop: '12px' }}>
               <div style={{ padding: '16px', background: '#FAFBFD', borderRadius: '12px', border: '1px solid #E8ECF5' }}>
                 <strong style={{ fontSize: '14px', color: '#111625', display: 'block', marginBottom: '6px' }}>
                   Search &amp; Quality Score Mechanics

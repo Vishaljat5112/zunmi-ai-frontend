@@ -444,6 +444,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   font-size: 0.78rem;
 }
 
@@ -463,7 +465,9 @@
 
 .energy-submit-btn {
   width: 100%;
-  height: 46px;
+  min-height: 46px;
+  height: auto;
+  padding: 10px 14px;
   background: var(--gradient-primary, linear-gradient(135deg, #6E56CF 0%, #7C3AED 100%));
   border: 1px solid rgba(110, 86, 207, 0.4);
   border-radius: 12px;
@@ -475,6 +479,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
+  text-align: center;
   transition: all 0.2s ease;
   box-shadow: 0 4px 14px rgba(110, 86, 207, 0.25);
   margin-top: 4px;
@@ -539,7 +544,7 @@
 
 .energy-personas-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -671,11 +676,20 @@
 
 /* Large Laptop / Ultra-compact height screen tuning (e.g., 768px height) */
 @media (max-height: 820px) and (min-width: 1041px) {
+  .energy-auth-page {
+    height: auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    max-height: none;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
   .energy-auth-topbar {
     height: 52px;
   }
   .energy-auth-main {
-    padding: 8px 24px;
+    padding: 14px 24px;
+    overflow: visible;
   }
   .energy-login-card {
     padding: 20px 24px;
@@ -692,7 +706,7 @@
     height: 40px;
   }
   .energy-submit-btn {
-    height: 42px;
+    min-height: 42px;
   }
   .energy-personas-grid {
     gap: 8px;
@@ -709,8 +723,14 @@
 /* Intermediate Laptop Screen Widths (1041px - 1200px) */
 @media (max-width: 1200px) and (min-width: 1041px) {
   .energy-auth-grid {
-    grid-template-columns: 460px 1fr;
-    gap: 26px;
+    grid-template-columns: 440px 1fr;
+    gap: 24px;
+  }
+}
+
+@media (max-width: 1160px) and (min-width: 1041px) {
+  .energy-personas-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -893,7 +913,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
   margin-bottom: 4px;
 }
 
@@ -933,7 +954,7 @@
 
 .sso-platforms-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 5px;
 }
 
@@ -974,7 +995,19 @@
   text-overflow: ellipsis;
 }
 
+@media (max-width: 540px) {
+  .sso-platforms-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 480px) {
+  .auth-page-wrapper {
+    padding: 14px;
+  }
+  .auth-card {
+    padding: 24px 18px;
+  }
   .sso-badge-header {
     flex-wrap: wrap;
     gap: 4px;

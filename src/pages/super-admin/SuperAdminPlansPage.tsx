@@ -257,7 +257,6 @@ export const SuperAdminPlansPage: React.FC = () => {
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 position: 'relative',
-                padding: '28px',
                 borderColor: plan.id === 'plan_pro' ? 'rgba(124, 58, 237, 0.4)' : undefined,
                 boxShadow: plan.id === 'plan_pro' ? '0 0 24px rgba(124, 58, 237, 0.15)' : undefined
               }}
@@ -308,7 +307,7 @@ export const SuperAdminPlansPage: React.FC = () => {
                   {plan.description}
                 </p>
 
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginBottom: '20px' }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '6px', marginBottom: '20px' }}>
                   <span style={{ fontSize: '32px', fontWeight: '900', color: '#111625' }}>{plan.price}</span>
                   <span style={{ fontSize: '13px', color: '#5F6B85' }}>/ {plan.billingPeriod}</span>
                 </div>

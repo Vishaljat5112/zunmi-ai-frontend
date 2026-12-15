@@ -41,7 +41,7 @@
 
 .library-search-box {
   flex: 1;
-  min-width: 260px;
+  min-width: min(100%, 240px);
   position: relative;
   display: flex;
   align-items: center;
@@ -100,7 +100,7 @@
 /* Grid of Saved Cards in Crisp White */
 .library-cards-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 22px;
 }
 
@@ -165,6 +165,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   border-top: 1px solid #F0F3FA;
   padding-top: 14px;
 }
@@ -233,9 +235,11 @@
   .library-page {
     padding: 16px 12px;
   }
+  .library-title,
   .library-page-title {
     font-size: 22px;
   }
+  .library-desc,
   .library-page-desc {
     font-size: 13px;
   }

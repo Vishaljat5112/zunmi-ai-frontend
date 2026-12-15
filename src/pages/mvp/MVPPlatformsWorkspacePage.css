@@ -268,7 +268,7 @@
 
 .mvp-input-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -417,6 +417,7 @@
 .mvp-output-toolbar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -644,7 +645,12 @@
 /* RESPONSIVE BREAKPOINTS (Mobile & Tablet)                                   */
 /* ========================================================================== */
 
-@media (max-width: 1024px) {
+.mvp-footer-info svg,
+.mvp-compliance-info svg {
+  flex-shrink: 0;
+}
+
+@media (max-width: 1200px) {
   .mvp-content-grid {
     grid-template-columns: 1fr;
     gap: 20px;

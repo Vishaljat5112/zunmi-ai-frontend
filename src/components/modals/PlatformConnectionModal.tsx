@@ -87,9 +87,12 @@ export const PlatformConnectionModal: React.FC<PlatformConnectionModalProps> = (
       >
         {/* Modal Header */}
         <div
-          className="panel-header"
           style={{
-            padding: '20px 24px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            padding: 'clamp(14px, 3.5vw, 20px) clamp(16px, 4vw, 24px)',
             borderBottom: '1px solid #E8ECF5',
             background: '#FAFAFC',
             borderTopLeftRadius: '20px',
@@ -97,12 +100,13 @@ export const PlatformConnectionModal: React.FC<PlatformConnectionModalProps> = (
             margin: 0
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
             {platformIcon ? (
               <div
                 style={{
                   width: '36px',
                   height: '36px',
+                  flexShrink: 0,
                   borderRadius: '10px',
                   background: '#EFEBFC',
                   color: '#6E56CF',
@@ -118,6 +122,7 @@ export const PlatformConnectionModal: React.FC<PlatformConnectionModalProps> = (
                 style={{
                   width: '36px',
                   height: '36px',
+                  flexShrink: 0,
                   borderRadius: '10px',
                   background: '#EFEBFC',
                   color: '#6E56CF',
@@ -129,8 +134,8 @@ export const PlatformConnectionModal: React.FC<PlatformConnectionModalProps> = (
                 <Globe size={18} />
               </div>
             )}
-            <div>
-              <h3 style={{ fontSize: '17px', fontWeight: '800', color: '#111625', margin: 0 }}>
+            <div style={{ minWidth: 0 }}>
+              <h3 style={{ fontSize: '17px', fontWeight: '800', color: '#111625', margin: 0, overflowWrap: 'anywhere' }}>
                 {platformName} Connection
               </h3>
               <span style={{ fontSize: '11px', color: '#5F6B85' }}>{category}</span>
@@ -141,7 +146,7 @@ export const PlatformConnectionModal: React.FC<PlatformConnectionModalProps> = (
             type="button"
             className="btn-ghost"
             onClick={onClose}
-            style={{ padding: '6px', borderRadius: '8px', cursor: 'pointer' }}
+            style={{ padding: '6px', borderRadius: '8px', cursor: 'pointer', flexShrink: 0 }}
             aria-label="Close dialog"
           >
             <X size={18} />
@@ -149,13 +154,15 @@ export const PlatformConnectionModal: React.FC<PlatformConnectionModalProps> = (
         </div>
 
         {/* Modal Body */}
-        <div style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px' }}>
+        <div style={{ padding: 'clamp(16px, 4vw, 24px)', display: 'flex', flexDirection: 'column', gap: '18px' }}>
           {/* Status Chip Bar */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '8px',
               padding: '12px 16px',
               borderRadius: '12px',
               background: isConnected ? '#E8F8F0' : '#F1F5F9',
@@ -244,14 +251,16 @@ export const PlatformConnectionModal: React.FC<PlatformConnectionModalProps> = (
         {/* Modal Footer Actions */}
         <div
           style={{
-            padding: '16px 24px',
+            padding: '14px clamp(16px, 4vw, 24px)',
             borderTop: '1px solid #E8ECF5',
             background: '#FAFAFC',
             borderBottomLeftRadius: '20px',
             borderBottomRightRadius: '20px',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'space-between'
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '10px'
           }}
         >
           <button
@@ -263,7 +272,7 @@ export const PlatformConnectionModal: React.FC<PlatformConnectionModalProps> = (
             Cancel
           </button>
 
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
             {isConnected ? (
               <button
                 type="button"

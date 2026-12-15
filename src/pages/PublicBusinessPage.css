@@ -172,7 +172,7 @@
 
 .biz-products-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
   gap: 20px;
 }
 
@@ -436,6 +436,28 @@
   }
 }
 
+@media (max-width: 640px) {
+  .public-biz-hero {
+    padding: 32px 0 28px;
+  }
+  .biz-product-card,
+  .public-biz-workflow-card,
+  .commitment-card,
+  .public-biz-cta-banner {
+    padding: 20px 16px;
+    border-radius: 16px;
+  }
+  .biz-section-title,
+  .workflow-header h2,
+  .public-biz-cta-banner h2 {
+    font-size: 22px;
+  }
+  .workflow-step-item {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
+
 @media (max-width: 480px) {
   .public-biz-topbar {
     height: 54px;
@@ -449,10 +471,15 @@
   .public-biz-topbar-links {
     gap: 6px;
   }
+  .public-biz-back-btn span {
+    display: none;
+  }
   .public-biz-back-btn {
-    padding: 5px 10px;
-    font-size: 12px;
-    gap: 4px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
   }
   .public-biz-signin-btn {
     padding: 5px 12px;

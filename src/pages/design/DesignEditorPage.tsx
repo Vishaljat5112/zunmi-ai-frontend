@@ -114,8 +114,12 @@ export const DesignEditorPage: React.FC = () => {
 
   // Auto-calculate comfortable fit zoom whenever dimensions initialize
   const computeFitZoom = useCallback((w: number, h: number) => {
-    const z = Math.min(540 / Math.max(w, 1), 460 / Math.max(h, 1));
-    return Math.max(0.25, Math.min(1.2, Math.round(z * 20) / 20));
+    const availW = typeof window !== 'undefined' && window.innerWidth <= 860
+      ? Math.max(240, window.innerWidth - 64)
+      : 540;
+    const availH = typeof window !== 'undefined' && window.innerWidth <= 860 ? 360 : 460;
+    const z = Math.min(availW / Math.max(w, 1), availH / Math.max(h, 1));
+    return Math.max(0.15, Math.min(1.2, Math.round(z * 20) / 20));
   }, []);
 
   useEffect(() => {
@@ -497,7 +501,7 @@ export const DesignEditorPage: React.FC = () => {
               setIsDirty(true);
             }}
             aria-label="Design Project Title"
-            style={{ width: '210px', fontWeight: 700 }}
+            style={{ width: 'min(100%, 210px)', fontWeight: 700 }}
           />
 
           <span style={{ fontSize: '11.5px', fontWeight: 700, color: '#64748B', padding: '4px 9px', background: '#F1F5F9', borderRadius: '999px' }}>
@@ -586,7 +590,7 @@ export const DesignEditorPage: React.FC = () => {
           }}
         >
           <span>Version conflict: A newer save exists in another session.</span>
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
             <button type="button" className="btn btn-outline btn-sm" onClick={handleRestoreLastSaved}>
               Reload Server Version
             </button>
@@ -671,7 +675,7 @@ export const DesignEditorPage: React.FC = () => {
                 type="button"
                 className="btn btn-outline btn-sm"
                 style={{ padding: '3px 7px' }}
-                onClick={() => setZoom((z) => Math.max(0.25, Math.round((z - 0.1) * 20) / 20))}
+                onClick={() => setZoom((z) => Math.max(0.15, Math.round((z - 0.1) * 20) / 20))}
                 aria-label="Zoom out"
               >
                 <ZoomOut size={13} />
@@ -714,7 +718,7 @@ export const DesignEditorPage: React.FC = () => {
           />
         </main>
 
-        <div className={mobilePanel !== 'inspector' ? 'design-editor-panel-hidden-mobile' : ''} style={{ display: 'flex', minHeight: 0 }}>
+        <div className={`design-editor-right-panel ${mobilePanel !== 'inspector' ? 'design-editor-panel-hidden-mobile' : ''}`} style={{ display: 'flex', minHeight: 0 }}>
           <DesignEditorRightInspector
             doc={doc}
             selectedIds={selectedIds}

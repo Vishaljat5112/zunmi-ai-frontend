@@ -1576,7 +1576,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                 placeholder="New project title..."
                 value={pName}
                 onChange={(e) => setPName(e.target.value)}
-                style={{ flex: 1, minWidth: '240px' }}
+                style={{ flex: 1, minWidth: 'min(100%, 240px)' }}
                 required
               />
               <select
@@ -1771,7 +1771,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                 placeholder="Scheduled post title / hook..."
                 value={cTitle}
                 onChange={(e) => setCTitle(e.target.value)}
-                style={{ flex: 1, minWidth: '240px' }}
+                style={{ flex: 1, minWidth: 'min(100%, 240px)' }}
                 required
               />
               <select
@@ -2128,7 +2128,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                 </div>
 
                 {/* Budget & Model Selector */}
-                <div className="starter-budget-model-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div className="starter-budget-model-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '14px' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#111625', marginBottom: '6px' }}>
                       Daily Budget: <strong>${starterAdBudget} / day</strong>
@@ -2562,7 +2562,7 @@ export const BusinessWorkspacePage: React.FC = () => {
           </div>
 
           {/* CRM Navigation Sub-tabs Switcher */}
-          <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #E8ECF5', paddingBottom: '10px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', borderBottom: '1px solid #E8ECF5', paddingBottom: '10px' }}>
             <button
               className={`btn btn-sm ${crmSubTab === 'contacts' ? 'btn-primary' : 'btn-outline'}`}
               onClick={() => { setCrmSubTab('contacts'); setCrmStatusFilter('ALL'); }}
@@ -2607,7 +2607,7 @@ export const BusinessWorkspacePage: React.FC = () => {
 
           {/* Error Banner */}
           {crmError && (
-            <div className="glass-panel" style={{ borderLeft: '4px solid #EF4444', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div className="glass-panel" style={{ borderLeft: '4px solid #EF4444', padding: '12px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#B91C1C', fontSize: '13px' }}>
                 <AlertCircle size={16} />
                 <span>{crmError}</span>
@@ -2619,7 +2619,7 @@ export const BusinessWorkspacePage: React.FC = () => {
           {/* Search, Filter & Actions Toolbar */}
           <div className="glass-panel" style={{ padding: '14px 18px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1', minWidth: '260px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px', flex: '1', minWidth: 'min(100%, 240px)' }}>
                 <div style={{ position: 'relative', width: '100%', maxWidth: '320px' }}>
                   <Search size={14} color="#8C97B0" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
                   <input
@@ -3152,7 +3152,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                           borderRadius: '8px',
                           color: '#111625'
                         }}>
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                               <Target size={14} color="#6E56CF" />
                               <strong style={{ fontSize: '13px', color: '#6E56CF' }}>Structured Prospect Opportunity</strong>
@@ -3161,7 +3161,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                               Lead Score: {(msg.structuredProspect as { leadScore?: number; score?: number }).leadScore ?? msg.structuredProspect.score ?? 0}/100
                             </span>
                           </div>
-                          <div style={{ fontSize: '12.5px', display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '6px', marginBottom: '10px' }}>
+                          <div style={{ fontSize: '12.5px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '6px', marginBottom: '10px', overflowWrap: 'anywhere' }}>
                             <div><strong>Company:</strong> {msg.structuredProspect.company}</div>
                             <div><strong>Contact:</strong> {msg.structuredProspect.firstName} {msg.structuredProspect.lastName}</div>
                             <div><strong>Role:</strong> {(msg.structuredProspect as { jobTitle?: string; role?: string }).jobTitle || msg.structuredProspect.role || 'N/A'}</div>
@@ -3172,7 +3172,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                           <button
                             className="btn btn-primary btn-sm"
                             onClick={() => handleSaveProspectToContacts(msg.structuredProspect!)}
-                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px' }}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', whiteSpace: 'normal', textAlign: 'center' }}
                           >
                             <Plus size={13} />
                             <span>Save to CRM Contacts (Write to Database)</span>
@@ -3800,7 +3800,7 @@ export const BusinessWorkspacePage: React.FC = () => {
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', marginTop: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px', marginTop: '12px' }}>
               <div style={{ padding: '16px', background: '#FAFBFD', borderRadius: '12px', border: '1px solid #E8ECF5' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
                   <Rocket size={18} color="#10B981" />
@@ -3980,7 +3980,7 @@ export const BusinessWorkspacePage: React.FC = () => {
                   />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div className="form-grid-2">
                   <div>
                     <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#111625', marginBottom: '6px' }}>
                       Associated Contact

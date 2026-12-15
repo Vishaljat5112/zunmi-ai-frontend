@@ -237,7 +237,7 @@ export const SpreadsheetStudio: React.FC = () => {
       </div>
 
       {/* KPI Cards Row */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px', marginBottom: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '14px', marginBottom: '24px' }}>
         <div style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '10px', padding: '16px' }}>
           <div style={{ fontSize: '12px', color: '#6B7280', fontWeight: '600' }}>Active Rows</div>
           <div style={{ fontSize: '22px', fontWeight: '800', color: '#111827', marginTop: '4px' }}>{activeDataset.summary.totalRecords} Records</div>
@@ -257,22 +257,22 @@ export const SpreadsheetStudio: React.FC = () => {
       </div>
 
       {/* 2-Column Layout: Table View & Visual Chart */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '20px', marginBottom: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: '20px', marginBottom: '24px' }}>
         {/* Table Viewer Card */}
-        <div style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '12px', overflow: 'hidden' }}>
-          <div style={{ padding: '14px 18px', background: '#FAFAFA', borderBottom: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ background: '#FFFFFF', border: '1px solid #E5E7EB', borderRadius: '12px', overflow: 'hidden', minWidth: 0 }}>
+          <div style={{ padding: '14px 18px', background: '#FAFAFA', borderBottom: '1px solid #E5E7EB', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <span style={{ fontSize: '14px', fontWeight: '700', color: '#111827', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Table size={16} color="#635BFF" />
               <span>Structured Data Table</span>
             </span>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', maxWidth: '100%' }}>
               <Search size={14} color="#9CA3AF" />
               <input
                 type="text"
                 placeholder="Filter table..."
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
-                style={{ padding: '4px 8px', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '12px' }}
+                style={{ padding: '4px 8px', border: '1px solid #D1D5DB', borderRadius: '6px', fontSize: '12px', minWidth: 0, width: 'min(180px, 100%)' }}
               />
             </div>
           </div>
@@ -371,7 +371,7 @@ export const SpreadsheetStudio: React.FC = () => {
               <CheckCircle2 size={16} color="#10B981" />
               <span>Automated Intelligence Summary</span>
             </span>
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={() => {

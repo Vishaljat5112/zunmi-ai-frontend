@@ -249,15 +249,18 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
                       <div style={{ fontSize: '11px', color: '#6E56CF' }}>{log.role || 'Unresolved'}</div>
                     </td>
 
-                    <td>
+                    <td style={{ whiteSpace: 'nowrap' }}>
                       <code
                         style={{
+                          display: 'inline-block',
+                          whiteSpace: 'nowrap',
                           background: '#FAFBFD',
                           color: '#6E56CF',
                           border: '1px solid #E8ECF5',
-                          padding: '3px 6px',
+                          padding: '4px 8px',
                           borderRadius: '4px',
-                          fontSize: '11px'
+                          fontSize: '11px',
+                          lineHeight: '1.3'
                         }}
                       >
                         {log.action}
@@ -410,7 +413,7 @@ export const SuperAdminAuditLogsPage: React.FC = () => {
                 <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#111625', textTransform: 'uppercase', marginBottom: '6px' }}>
                   Action Type
                 </label>
-                <div style={{ padding: '10px 12px', background: '#FAFBFD', borderRadius: '8px', border: '1px solid #E8ECF5', fontFamily: 'monospace', color: '#111625' }}>
+                <div style={{ padding: '10px 12px', background: '#FAFBFD', borderRadius: '8px', border: '1px solid #E8ECF5', fontFamily: 'monospace', color: '#111625', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>
                   {selectedLog.action}
                 </div>
               </div>

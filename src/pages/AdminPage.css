@@ -159,7 +159,7 @@
 
 @media (max-width: 992px) {
   .admin-metrics-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -168,7 +168,13 @@
     padding: 20px 16px;
   }
   .admin-metrics-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .table-toolbar {
+    padding: 14px 16px;
+  }
+  .table-search-input {
+    max-width: 100%;
   }
 }
 
@@ -176,15 +182,14 @@
   .admin-page {
     padding: 16px 12px;
   }
-  .admin-metric-card {
+  .admin-metrics-grid .metric-card {
     padding: 14px 16px;
     border-radius: var(--radius-lg);
   }
-  .admin-metric-value {
+  .metric-number-display {
     font-size: 24px;
   }
   .admin-table-card {
-    padding: 14px 12px;
     border-radius: var(--radius-lg);
   }
 }

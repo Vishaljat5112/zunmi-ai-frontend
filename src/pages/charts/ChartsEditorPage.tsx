@@ -1166,7 +1166,7 @@ const ChartsEditorInner: React.FC = () => {
               background: 'transparent',
               padding: '4px 8px',
               borderRadius: '6px',
-              width: '230px'
+              width: 'min(100%, 230px)'
             }}
             placeholder="Untitled Diagram"
           />
@@ -1411,7 +1411,8 @@ const ChartsEditorInner: React.FC = () => {
                   borderRadius: '10px',
                   boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
                   zIndex: 1000,
-                  minWidth: '200px',
+                  minWidth: 'min(200px, calc(100vw - 24px))',
+                  maxWidth: 'calc(100vw - 24px)',
                   padding: '6px',
                   display: 'flex',
                   flexDirection: 'column',
@@ -1576,6 +1577,7 @@ const ChartsEditorInner: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            flexWrap: 'wrap',
             gap: '8px'
           }}
         >

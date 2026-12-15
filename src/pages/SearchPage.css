@@ -51,6 +51,8 @@
 
 .search-input-field {
   flex: 1;
+  min-width: 0;
+  width: 100%;
   border: none;
   outline: none;
   font-size: 15px;
@@ -171,6 +173,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 16px;
 }
 
@@ -208,6 +212,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   margin-bottom: 6px;
 }
 
@@ -215,6 +221,7 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--color-primary);
+  overflow-wrap: anywhere;
 }
 
 .source-date {
@@ -291,10 +298,12 @@
 
 .trigger-mode-segmented {
   display: inline-flex;
+  flex-wrap: wrap;
   background: #F1F5F9;
   padding: 3px;
   border-radius: var(--radius-full);
   border: 1px solid #E2E8F0;
+  max-width: 100%;
 }
 
 .trigger-mode-btn {
@@ -375,7 +384,9 @@
 .sponsored-domain-badge {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
 }
 
 .sponsored-chip {
@@ -387,12 +398,14 @@
   border-radius: 4px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
+  flex-shrink: 0;
 }
 
 .sponsored-domain-text {
   font-size: 12px;
   color: #64748B;
   font-weight: 500;
+  overflow-wrap: anywhere;
 }
 
 .sponsored-domain-text strong {
@@ -424,7 +437,7 @@
 
 .sponsored-sitelinks-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
   gap: 12px;
   padding-top: 12px;
   border-top: 1px solid #F1F5F9;
@@ -549,6 +562,37 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .search-page {
+    padding: 16px 12px;
+  }
+
+  .search-form-box {
+    padding: 6px 8px 6px 12px;
+    gap: 6px;
+  }
+
+  .search-input-field {
+    font-size: 13.5px;
+  }
+
+  .trigger-mode-segmented {
+    border-radius: 14px;
+    width: 100%;
+  }
+
+  .trigger-mode-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+
+  .sponsored-ad-card {
+    padding: 16px 14px;
   }
 }
 

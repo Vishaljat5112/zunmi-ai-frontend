@@ -465,7 +465,7 @@ export const ChartsAiGeneratorPage: React.FC = () => {
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 type="submit"
                 className="btn btn-primary"
@@ -522,6 +522,8 @@ export const ChartsAiGeneratorPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: '12px',
               marginBottom: '16px',
               paddingBottom: '14px',
               borderBottom: '1px solid #E8ECF5'
@@ -562,7 +564,7 @@ export const ChartsAiGeneratorPage: React.FC = () => {
             </div>
 
             {result && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 {/* View Mode Toggle: Preview vs JSON */}
                 <div style={{ display: 'flex', background: '#F1F5F9', borderRadius: '8px', padding: '2px' }}>
                   <button
@@ -725,6 +727,8 @@ export const ChartsAiGeneratorPage: React.FC = () => {
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '8px',
                   fontSize: '12px',
                   color: '#059669',
                   background: '#F0FDF4',

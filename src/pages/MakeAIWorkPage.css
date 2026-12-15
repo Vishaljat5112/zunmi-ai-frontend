@@ -483,6 +483,28 @@
   }
 }
 
+@media (max-width: 640px) {
+  .make-ai-hero {
+    padding: 32px 0 28px;
+  }
+  .principles-header {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .make-ai-principles-card,
+  .make-ai-sharing-card {
+    padding: 22px 16px;
+    border-radius: 16px;
+  }
+  .principle-box,
+  .mvp-platform-card {
+    padding: 18px 16px;
+  }
+  .mvp-section-title {
+    font-size: 22px;
+  }
+}
+
 @media (max-width: 480px) {
   .make-ai-topbar {
     height: 54px;
@@ -496,10 +518,15 @@
   .make-ai-topbar-links {
     gap: 6px;
   }
+  .make-ai-back-btn span {
+    display: none;
+  }
   .make-ai-back-btn {
-    padding: 5px 10px;
-    font-size: 12px;
-    gap: 4px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
   }
   .make-ai-signin-btn {
     padding: 5px 12px;

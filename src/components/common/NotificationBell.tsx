@@ -131,14 +131,29 @@ export const NotificationBell: React.FC = () => {
   }, [isOpen, user, fetchNotifications]);
 
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+      }
+    };
+
+    const handleClickOutside = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node | null;
+      if (containerRef.current && target && !containerRef.current.contains(target)) {
         setIsOpen(false);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside, true);
+    document.addEventListener('touchstart', handleClickOutside, true);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside, true);
+      document.removeEventListener('touchstart', handleClickOutside, true);
+    };
   }, [isOpen]);
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
@@ -218,15 +233,7 @@ export const NotificationBell: React.FC = () => {
 
       {/* Dropdown Panel */}
       {isOpen && (
-        <>
-          {/* Backdrop */}
-          <div
-            className="notification-dropdown-backdrop"
-            onClick={() => setIsOpen(false)}
-            aria-hidden="true"
-          />
-
-          <div className="notification-dropdown-panel" role="dialog" aria-label="Notifications panel">
+        <div className="notification-dropdown-panel" role="dialog" aria-label="Notifications panel">
             {/* Header */}
             <div className="notification-panel-header">
               <div className="notification-header-title-row">
@@ -377,7 +384,6 @@ export const NotificationBell: React.FC = () => {
               </div>
             )}
           </div>
-        </>
       )}
     </div>
   );

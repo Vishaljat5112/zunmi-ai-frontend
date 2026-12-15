@@ -311,7 +311,7 @@ export const BrandIdentityPage: React.FC = () => {
             }}
           />
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px' }}>
             <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               <div style={{ fontSize: '15px', fontWeight: 800, color: '#111625' }}>Logo Design Workspace</div>
               <div style={{ fontSize: '12.5px', color: '#5F6B85' }}>

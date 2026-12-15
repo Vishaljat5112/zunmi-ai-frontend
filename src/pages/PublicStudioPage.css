@@ -304,7 +304,7 @@
 /* Templates Grid */
 .studio-templates-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
   gap: 16px;
   margin-bottom: 24px;
 }
@@ -514,6 +514,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   font-size: 13px;
   font-weight: 700;
   color: #475569;
@@ -522,6 +524,7 @@
 .output-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -596,9 +599,10 @@
   background: #FFFFFF;
   border-radius: 20px;
   max-width: 520px;
+  max-height: 90dvh;
+  overflow-y: auto;
   width: 100%;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
-  overflow: hidden;
   animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -656,7 +660,8 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .public-studio-footer {
@@ -704,6 +709,31 @@
   }
 }
 
+@media (max-width: 640px) {
+  .public-studio-title {
+    font-size: 24px;
+  }
+
+  .studio-generator-pane {
+    padding: 18px 14px;
+    border-radius: 16px;
+  }
+
+  .generator-params-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .studio-modal-backdrop {
+    padding: 10px;
+  }
+
+  .studio-modal-header,
+  .studio-modal-body {
+    padding: 16px;
+  }
+}
+
 @media (max-width: 480px) {
   .public-studio-topbar {
     height: 54px;
@@ -721,10 +751,16 @@
     gap: 6px;
   }
 
+  .public-studio-back-btn span {
+    display: none;
+  }
+
   .public-studio-back-btn {
-    padding: 5px 10px;
-    font-size: 12px;
-    gap: 4px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
   }
 
   .public-studio-signin-btn {

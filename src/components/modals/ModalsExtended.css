@@ -38,12 +38,14 @@
   position: relative;
   width: 100%;
   max-width: 580px;
+  max-height: 90vh;
+  max-height: 90dvh;
   background: #FFFFFF;
   border: 1px solid #E8ECF5;
   border-radius: 20px;
   box-shadow: 0 24px 60px -8px rgba(30, 20, 60, 0.16);
   padding: 26px 28px;
-  overflow: hidden;
+  overflow-y: auto;
   animation: modalPopUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -51,9 +53,14 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 18px;
   padding-bottom: 14px;
   border-bottom: 1px solid #F1F5F9;
+}
+
+.hire-modal-header > div {
+  min-width: 0;
 }
 
 .hire-header-badge {
@@ -89,6 +96,7 @@
   justify-content: center;
   width: 32px;
   height: 32px;
+  flex-shrink: 0;
   border-radius: 10px;
   background: #F8FAFC;
   border: 1px solid #E2E8F0;
@@ -112,7 +120,7 @@
 
 .hire-form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -120,6 +128,7 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
 }
 
 .hire-form-label {
@@ -195,6 +204,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 10px;
   padding-top: 14px;
@@ -249,6 +259,9 @@
   position: relative;
   width: 100%;
   max-width: 540px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
   background: #FFFFFF;
   border: 1px solid #E8ECF5;
   border-radius: 22px;
@@ -312,6 +325,8 @@
   font-size: 0.95rem;
   font-weight: 700;
   color: #6E56CF;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .paywall-creator-by {
@@ -349,7 +364,7 @@
 .paywall-options-grid {
   width: 100%;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   margin-bottom: 16px;
 }
@@ -456,15 +471,54 @@
 .paywall-footer-note {
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  text-align: center;
   gap: 6px;
   font-size: 0.72rem;
   color: #64748B;
 }
 
 @media (max-width: 600px) {
-  .hire-form-row,
-  .paywall-options-grid {
-    grid-template-columns: 1fr;
+  .hire-form-row {
+    grid-template-columns: minmax(0, 1fr);
     gap: 10px;
+  }
+
+  .paywall-options-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hire-modal-backdrop,
+  .paywall-modal-backdrop {
+    padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom));
+  }
+
+  .hire-modal-container {
+    padding: 18px 16px;
+    border-radius: 16px;
+  }
+
+  .paywall-modal-container {
+    padding: 24px 16px 20px;
+    border-radius: 16px;
+  }
+
+  .paywall-close-btn {
+    top: 12px;
+    right: 12px;
+  }
+
+  .hire-modal-footer {
+    justify-content: stretch;
+  }
+
+  .hire-btn-cancel,
+  .hire-btn-submit {
+    flex: 1 1 120px;
+    justify-content: center;
   }
 }

@@ -253,7 +253,7 @@ export const AdminAIToolsPage: React.FC = () => {
         </div>
 
         {/* Real DB Metrics Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '14px', marginBottom: '18px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '14px', marginBottom: '18px' }}>
           <div style={{ background: '#FFFFFF', padding: '16px', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
               <span style={{ fontSize: '12px', fontWeight: '600', color: '#64748B' }}>Total Charts Saved</span>
@@ -285,7 +285,7 @@ export const AdminAIToolsPage: React.FC = () => {
               <span style={{ fontSize: '12px', fontWeight: '600', color: '#64748B' }}>Module Status</span>
               <ShieldCheck size={16} color={chartsEnabled ? '#059669' : '#EF4444'} />
             </div>
-            <div style={{ fontSize: '16px', fontWeight: '800', color: chartsEnabled ? '#059669' : '#EF4444', height: '32px', display: 'flex', alignItems: 'center' }}>
+            <div style={{ fontSize: '16px', fontWeight: '800', color: chartsEnabled ? '#059669' : '#EF4444', minHeight: '32px', display: 'flex', alignItems: 'center' }}>
               {chartsEnabled ? 'ACTIVE & ONLINE' : 'RESTRICTED / DISABLED'}
             </div>
             <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '4px' }}>
@@ -298,7 +298,7 @@ export const AdminAIToolsPage: React.FC = () => {
               <span style={{ fontSize: '12px', fontWeight: '600', color: '#64748B' }}>Last Chart Created</span>
               <Clock size={16} color="#D97706" />
             </div>
-            <div style={{ fontSize: '13px', fontWeight: '700', color: '#111625', height: '32px', display: 'flex', alignItems: 'center' }}>
+            <div style={{ fontSize: '13px', fontWeight: '700', color: '#111625', minHeight: '32px', display: 'flex', alignItems: 'center', overflowWrap: 'anywhere' }}>
               {chartsStats?.lastCreatedAt ? new Date(chartsStats.lastCreatedAt).toLocaleString() : 'No charts yet'}
             </div>
             <div style={{ fontSize: '11px', color: '#94A3B8', marginTop: '4px' }}>

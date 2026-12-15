@@ -182,7 +182,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
 
           <div style={{ padding: '16px 0', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '140px', gap: '10px', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', height: '140px', gap: 'clamp(4px, 2vw, 10px)', paddingBottom: '10px', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
               {monthlyGrowth.length === 0 ? (
                 <div style={{ width: '100%', textAlign: 'center', fontSize: '12px', color: '#94A3B8', alignSelf: 'center' }}>
                   No registration history in database yet.
@@ -193,7 +193,7 @@ export const AdminDashboardPage: React.FC = () => {
                   const isLatest = idx === monthlyGrowth.length - 1;
                   const barHeight = countNum === 0 ? '4px' : `${Math.max(12, Math.round((countNum / maxGrowthCount) * 100))}%`;
                   return (
-                    <div key={bar.ym || bar.month} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: '6px' }}>
+                    <div key={bar.ym || bar.month} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end', gap: '6px' }}>
                       <span style={{ fontSize: '10px', fontWeight: '700', color: isLatest ? '#6E56CF' : '#94A3B8' }}>{countNum}</span>
                       <div
                         style={{
@@ -243,8 +243,8 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             ) : (
               pendingTasks.slice(0, 4).map((task) => (
-                <div key={task.id} style={{ padding: '12px', borderRadius: '10px', background: '#FAFBFD', border: '1px solid #E8ECF5', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-                  <div>
+                <div key={task.id} style={{ padding: '12px', borderRadius: '10px', background: '#FAFBFD', border: '1px solid #E8ECF5', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                  <div style={{ minWidth: 0, flex: '1 1 180px' }}>
                     <div style={{ fontSize: '13px', fontWeight: '700', color: '#111625' }}>
                       {task.title}
                     </div>

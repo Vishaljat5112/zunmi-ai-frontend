@@ -237,8 +237,8 @@ export const ChartsOverviewPage: React.FC = () => {
               to={`/user/charts/editor?chartId=${item.id}`}
               className="chart-row-item"
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#F4F1FD', color: '#6E56CF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', minWidth: 0 }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: '#F4F1FD', color: '#6E56CF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <Workflow size={18} />
                 </div>
                 <div>
@@ -269,7 +269,7 @@ export const ChartsOverviewPage: React.FC = () => {
           <p className="charts-empty-desc">
             You haven't created or saved any EgoLytics diagrams to your library. Start from a fresh canvas, choose a template, or generate one with AI.
           </p>
-          <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', flexWrap: 'wrap' }}>
             <NavLink to="/user/charts/editor" className="btn btn-primary btn-sm" style={{ borderRadius: '8px', padding: '8px 16px' }}>
               <PlusCircle size={14} />
               <span>Create First Diagram</span>

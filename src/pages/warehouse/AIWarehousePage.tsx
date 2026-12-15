@@ -1162,11 +1162,11 @@ export const AIWarehousePage: React.FC = () => {
         <div className="modal-overlay" onClick={() => setSelectedAsset(null)}>
           <div
             className="modal-card"
-            style={{ maxWidth: '680px', width: '90%' }}
+            style={{ maxWidth: '680px', width: '100%' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span className="badge badge-primary">{selectedAsset.category}</span>
                 <span className="collection-pill-mini">
                   <Folder size={11} />
@@ -1184,7 +1184,7 @@ export const AIWarehousePage: React.FC = () => {
                 <h2 style={{ fontSize: '20px', fontWeight: '900', color: '#111625', marginBottom: '6px' }}>
                   {selectedAsset.title}
                 </h2>
-                <div style={{ fontSize: '12px', color: '#5F6B85', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ fontSize: '12px', color: '#5F6B85', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                   <span>Created by <strong>{selectedAsset.creatorName}</strong></span>
                   <span>•</span>
                   <span>File Size: {selectedAsset.sizeKb} KB</span>
@@ -1229,11 +1229,11 @@ export const AIWarehousePage: React.FC = () => {
                   ))}
                 </div>
 
-                <div style={{ display: 'flex', gap: '8px', maxWidth: '320px' }}>
+                <div style={{ display: 'flex', gap: '8px', maxWidth: 'min(100%, 320px)', flexWrap: 'wrap' }}>
                   <input
                     type="text"
                     className="input-field"
-                    style={{ height: '32px', fontSize: '12px' }}
+                    style={{ height: '32px', fontSize: '12px', flex: '1 1 160px', minWidth: 0 }}
                     placeholder="New tag..."
                     value={newTagInput}
                     onChange={(e) => setNewTagInput(e.target.value)}
@@ -1254,7 +1254,7 @@ export const AIWarehousePage: React.FC = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', paddingTop: '14px', borderTop: '1px solid #F0F3FA' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', paddingTop: '14px', borderTop: '1px solid #F0F3FA', flexWrap: 'wrap' }}>
                 <button
                   className="btn btn-outline btn-sm"
                   onClick={() => {

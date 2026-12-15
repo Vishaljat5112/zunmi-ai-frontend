@@ -358,6 +358,87 @@ export const SocialSchedulerPage: React.FC = () => {
   });
   const [isLoadingApprovals, setIsLoadingApprovals] = useState(false);
   const [approvalsError, setApprovalsError] = useState<string | null>(null);
+  const [approvalsPage, setApprovalsPage] = useState(1);
+  const [approvalsLimit, setApprovalsLimit] = useState(10);
+  const [teamPage, setTeamPage] = useState(1);
+  const [teamLimit, setTeamLimit] = useState(10);
+
+  const renderTablePagination = (
+    total: number,
+    page: number,
+    limit: number,
+    onPageChange: (next: number) => void,
+    onLimitChange: (next: number) => void,
+    noun: string,
+    ariaLabel: string
+  ) => {
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const currentPage = Math.min(page, totalPages);
+    const startIdx = (currentPage - 1) * limit;
+    const rangeStart = total === 0 ? 0 : startIdx + 1;
+    const rangeEnd = Math.min(startIdx + limit, total);
+    return (
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          paddingTop: '12px',
+          marginTop: '8px',
+          borderTop: '1px solid #E8ECF5',
+          gap: '12px',
+          flexWrap: 'wrap'
+        }}
+      >
+        <div style={{ fontSize: '12px', color: '#5F6B85' }}>
+          {total === 0 ? `0 ${noun}` : `Showing ${rangeStart}–${rangeEnd} of ${total} ${noun}`}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#5F6B85' }}>
+            <span>Rows:</span>
+            <select
+              aria-label={ariaLabel}
+              className="input-field"
+              value={limit}
+              onChange={(e) => {
+                onLimitChange(Number(e.target.value));
+                onPageChange(1);
+              }}
+              style={{ padding: '4px 8px', fontSize: '12px', height: '30px', width: 'auto', boxSizing: 'border-box', lineHeight: 'normal' }}
+            >
+              <option value={10}>10</option>
+              <option value={25}>25</option>
+              <option value={50}>50</option>
+              <option value={100}>100</option>
+            </select>
+          </label>
+          <span style={{ fontSize: '12px', color: '#111625', fontWeight: '600' }}>
+            Page {currentPage} of {totalPages}
+          </span>
+          <div style={{ display: 'inline-flex', gap: '6px' }}>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={currentPage <= 1}
+              onClick={() => onPageChange(Math.max(1, currentPage - 1))}
+            >
+              <ChevronLeft size={14} />
+              <span>Previous</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={total === 0 || currentPage >= totalPages}
+              onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
+            >
+              <span>Next</span>
+              <ChevronRight size={14} />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const [socialNotifications, setSocialNotifications] = useState<any[]>([]);
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState(0);
@@ -2184,8 +2265,8 @@ export const SocialSchedulerPage: React.FC = () => {
                 position: 'absolute',
                 top: '42px',
                 right: 0,
-                width: '340px',
-                maxHeight: '420px',
+                width: 'min(340px, calc(100vw - 24px))',
+                maxHeight: 'min(420px, calc(100dvh - 120px))',
                 overflowY: 'auto',
                 background: '#FFFFFF',
                 border: '1px solid #E2E8F0',
@@ -2691,7 +2772,7 @@ export const SocialSchedulerPage: React.FC = () => {
                           cursor: 'pointer'
                         }}
                       >
-                        <div style={{ flex: 1, minWidth: '240px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <div style={{ flex: 1, minWidth: 'min(100%, 240px)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                             <span style={{ fontSize: '12px', fontWeight: '800', color: '#6E56CF', background: '#EFEBFC', padding: '2px 8px', borderRadius: '6px' }}>
                               {post.scheduledTime}
@@ -2860,7 +2941,7 @@ export const SocialSchedulerPage: React.FC = () => {
                       gap: '16px'
                     }}
                   >
-                    <div style={{ flex: 1, minWidth: '280px' }}>
+                    <div style={{ flex: 1, minWidth: 'min(100%, 260px)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' }}>
                         <span style={{ fontSize: '12px', fontWeight: '800', color: '#6E56CF', background: '#EFEBFC', padding: '2px 8px', borderRadius: '6px' }}>
                           {post.scheduledDate} at {post.scheduledTime}
@@ -3101,7 +3182,7 @@ export const SocialSchedulerPage: React.FC = () => {
                       gap: '12px'
                     }}
                   >
-                    <div style={{ flex: 1, minWidth: '260px' }}>
+                    <div style={{ flex: 1, minWidth: 'min(100%, 260px)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                         <span style={{ fontSize: '11px', fontWeight: '800', color: '#B45309', background: '#FEF3C7', padding: '2px 8px', borderRadius: '6px' }}>
                           DRAFT • Target {post.scheduledDate} {post.scheduledTime}
@@ -3180,7 +3261,7 @@ export const SocialSchedulerPage: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {failedPosts.map((post) => (
                   <div key={post.id} style={{ padding: '14px 16px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-                    <div style={{ flex: 1, minWidth: '240px' }}>
+                    <div style={{ flex: 1, minWidth: 'min(100%, 240px)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                         <span className="badge" style={{ background: '#DC2626', color: '#FFFFFF', fontSize: '10px' }}>FAILED</span>
                         <span style={{ fontSize: '12px', color: '#64748B' }}>{post.scheduledDate} {post.scheduledTime}</span>
@@ -3224,7 +3305,7 @@ export const SocialSchedulerPage: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {publishedPosts.map((post) => (
                   <div key={post.id} style={{ padding: '14px 16px', background: '#FAFBFD', border: '1px solid #E8ECF5', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-                    <div style={{ flex: 1, minWidth: '240px' }}>
+                    <div style={{ flex: 1, minWidth: 'min(100%, 240px)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                         <span className="badge badge-success" style={{ fontSize: '10px' }}>PUBLISHED</span>
                         <span style={{ fontSize: '12px', color: '#64748B' }}>{post.publishedAt ? new Date(post.publishedAt).toLocaleString() : `${post.scheduledDate} ${post.scheduledTime}`}</span>
@@ -3273,7 +3354,7 @@ export const SocialSchedulerPage: React.FC = () => {
               </button>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '12px', marginBottom: '20px' }}>
               {(['instagram', 'facebook', 'linkedin', 'twitter', 'youtube', 'tiktok'] as SocialPlatform[]).map((plt) => (
                 <div
                   key={plt}
@@ -3311,7 +3392,7 @@ export const SocialSchedulerPage: React.FC = () => {
                 No social channels saved yet. Click any platform above to link a profile manually.
               </div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '16px' }}>
                 {accounts.map((acc) => (
                   <div
                     key={acc.id}
@@ -3471,7 +3552,7 @@ export const SocialSchedulerPage: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {failedPosts.map((post) => (
                   <div key={post.id} style={{ padding: '14px 16px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-                    <div style={{ flex: 1, minWidth: '240px' }}>
+                    <div style={{ flex: 1, minWidth: 'min(100%, 240px)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                         <span className="badge" style={{ background: '#DC2626', color: '#FFFFFF', fontSize: '10px' }}>FAILED</span>
                         <span style={{ fontSize: '12px', color: '#64748B' }}>{post.scheduledDate} {post.scheduledTime}</span>
@@ -3515,7 +3596,7 @@ export const SocialSchedulerPage: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {publishedPosts.map((post) => (
                   <div key={post.id} style={{ padding: '14px 16px', background: '#FAFBFD', border: '1px solid #E8ECF5', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-                    <div style={{ flex: 1, minWidth: '240px' }}>
+                    <div style={{ flex: 1, minWidth: 'min(100%, 240px)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                         <span className="badge badge-success" style={{ fontSize: '10px' }}>PUBLISHED</span>
                         <span style={{ fontSize: '12px', color: '#64748B' }}>{post.publishedAt ? new Date(post.publishedAt).toLocaleString() : `${post.scheduledDate} ${post.scheduledTime}`}</span>
@@ -3765,7 +3846,7 @@ export const SocialSchedulerPage: React.FC = () => {
                     Platform-Wise Breakdown (All 6 Channels)
                   </div>
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '12px' }}>
                   {(analyticsData?.byPlatform || []).map((plat) => {
                     const pKey = plat.platform as SocialPlatform;
                     return (
@@ -4187,7 +4268,7 @@ export const SocialSchedulerPage: React.FC = () => {
                   </button>
                 </div>
               ) : (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '16px' }}>
                   {campaignsData.map((camp) => (
                     <div
                       key={camp.id}
@@ -4308,6 +4389,7 @@ export const SocialSchedulerPage: React.FC = () => {
                   className={`btn btn-sm ${approvalFilter === pill.key ? 'btn-primary' : 'btn-outline'}`}
                   onClick={() => {
                     setApprovalFilter(pill.key);
+                    setApprovalsPage(1);
                     loadApprovalQueue(pill.key);
                   }}
                 >
@@ -4330,6 +4412,7 @@ export const SocialSchedulerPage: React.FC = () => {
                 No posts match the selected approval filter.
               </div>
             ) : (
+              <>
               <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
                   <thead>
@@ -4343,7 +4426,12 @@ export const SocialSchedulerPage: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {approvalPosts.map((post) => {
+                    {(() => {
+                      const totalPages = Math.max(1, Math.ceil(approvalPosts.length / approvalsLimit));
+                      const currentPage = Math.min(approvalsPage, totalPages);
+                      const startIdx = (currentPage - 1) * approvalsLimit;
+                      return approvalPosts.slice(startIdx, startIdx + approvalsLimit);
+                    })().map((post) => {
                       const badge = getApprovalBadgeStyle(post.approvalStatus);
                       const canSubmit = post.approvalStatus === 'DRAFT' || post.approvalStatus === 'CHANGES_REQUESTED' || post.approvalStatus === 'REJECTED';
                       return (
@@ -4381,6 +4469,16 @@ export const SocialSchedulerPage: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+              {renderTablePagination(
+                approvalPosts.length,
+                approvalsPage,
+                approvalsLimit,
+                setApprovalsPage,
+                setApprovalsLimit,
+                'posts',
+                'Approval posts per page'
+              )}
+              </>
             )}
           </div>
 
@@ -4408,7 +4506,12 @@ export const SocialSchedulerPage: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {teamMembers.map((member) => (
+                  {(() => {
+                    const totalPages = Math.max(1, Math.ceil(teamMembers.length / teamLimit));
+                    const currentPage = Math.min(teamPage, totalPages);
+                    const startIdx = (currentPage - 1) * teamLimit;
+                    return teamMembers.slice(startIdx, startIdx + teamLimit);
+                  })().map((member) => (
                     <tr key={member.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
                       <td style={{ padding: '10px 8px', fontWeight: '600', color: '#111625' }}>{member.name}</td>
                       {mySocialRole === 'ADMIN' && <td style={{ padding: '10px 8px', color: '#64748B' }}>{member.email}</td>}
@@ -4433,6 +4536,15 @@ export const SocialSchedulerPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            {renderTablePagination(
+              teamMembers.length,
+              teamPage,
+              teamLimit,
+              setTeamPage,
+              setTeamLimit,
+              'members',
+              'Team members per page'
+            )}
           </div>
         </div>
       )}
@@ -4465,7 +4577,7 @@ export const SocialSchedulerPage: React.FC = () => {
             </div>
 
             {/* Capability Status Notice */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', marginBottom: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '12px', marginBottom: '16px' }}>
               <div style={{ padding: '12px 14px', background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: '10px', fontSize: '12px', color: '#065F46' }}>
                 <strong style={{ display: 'block', marginBottom: '4px' }}>Currently Working</strong>
                 <ul style={{ margin: 0, paddingLeft: '16px' }}>
@@ -4670,7 +4782,7 @@ export const SocialSchedulerPage: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {failedPosts.map((post) => (
                   <div key={post.id} style={{ padding: '14px 16px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-                    <div style={{ flex: 1, minWidth: '240px' }}>
+                    <div style={{ flex: 1, minWidth: 'min(100%, 240px)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                         <span className="badge" style={{ background: '#DC2626', color: '#FFFFFF', fontSize: '10px' }}>FAILED</span>
                         <span style={{ fontSize: '12px', color: '#64748B' }}>{post.scheduledDate} {post.scheduledTime}</span>
@@ -4714,7 +4826,7 @@ export const SocialSchedulerPage: React.FC = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                 {publishedPosts.map((post) => (
                   <div key={post.id} style={{ padding: '14px 16px', background: '#FAFBFD', border: '1px solid #E8ECF5', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-                    <div style={{ flex: 1, minWidth: '240px' }}>
+                    <div style={{ flex: 1, minWidth: 'min(100%, 240px)' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
                         <span className="badge badge-success" style={{ fontSize: '10px' }}>PUBLISHED</span>
                         <span style={{ fontSize: '12px', color: '#64748B' }}>{post.publishedAt ? new Date(post.publishedAt).toLocaleString() : `${post.scheduledDate} ${post.scheduledTime}`}</span>
@@ -4818,7 +4930,7 @@ export const SocialSchedulerPage: React.FC = () => {
               </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '16px', marginTop: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px', marginTop: '12px' }}>
               <div style={{ padding: '16px', background: '#FAFBFD', borderRadius: '12px', border: '1px solid #E8ECF5' }}>
                 <strong style={{ fontSize: '14px', color: '#111625', display: 'block', marginBottom: '6px' }}>OAuth Re-Authorization</strong>
                 <p style={{ fontSize: '12px', color: '#5F6B85', margin: 0 }}>How to refresh expired tokens for X (Twitter), LinkedIn Company pages, and Instagram Creators.</p>
@@ -4918,7 +5030,7 @@ export const SocialSchedulerPage: React.FC = () => {
 
                 {/* Facebook Page & Instagram Target Account Selection */}
                 {(['facebook', 'instagram'] as SocialPlatform[]).some((plt) => selectedPlatforms.includes(plt)) && (
-                  <div style={{ marginTop: '10px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
+                  <div style={{ marginTop: '10px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '10px' }}>
                     {(['facebook', 'instagram'] as SocialPlatform[])
                       .filter((plt) => selectedPlatforms.includes(plt))
                       .map((plt) => {
@@ -6056,14 +6168,14 @@ export const SocialSchedulerPage: React.FC = () => {
 
       {/* Post Approval, Comments & History Modal (Task 10) */}
       {(approvalModal || isLoadingApprovalModal) && (
-        <div className="modal-backdrop" onClick={() => !isSubmittingApprovalAction && setApprovalModal(null)}>
+        <div className="dashboard-modal-backdrop" onClick={() => !isSubmittingApprovalAction && setApprovalModal(null)}>
           <div
-            className="modal-content"
+            className="dashboard-modal-container"
             style={{ maxWidth: '760px', width: '95%', maxHeight: '90vh', overflowY: 'auto' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="modal-header">
-              <div className="panel-title">
+            <div className="panel-header" style={{ padding: '16px 20px', borderBottom: '1px solid #E8ECF5', margin: 0 }}>
+              <div className="panel-title" style={{ fontSize: '16px', fontWeight: '800', color: '#111625' }}>
                 <ShieldCheck size={18} color="#6E56CF" />
                 <span>Content Approval &amp; Collaboration</span>
               </div>
@@ -6173,7 +6285,7 @@ export const SocialSchedulerPage: React.FC = () => {
                 </div>
 
                 {/* Comments & Approval History Split */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '14px' }}>
                   <div style={{ padding: '12px', background: '#FAFBFD', borderRadius: '10px', border: '1px solid #E2E8F0' }}>
                     <div style={{ fontSize: '12px', fontWeight: '800', color: '#111625', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                       <MessageCircle size={14} color="#6E56CF" /> Comments ({approvalModal.comments.length})
@@ -6223,100 +6335,15 @@ export const SocialSchedulerPage: React.FC = () => {
               </div>
             )}
           </div>
-
-          {/* Failed Posts Section */}
-          <div className="glass-panel">
-            <div className="panel-header">
-              <div className="panel-title">
-                <AlertCircle size={18} color="#DC2626" />
-                Failed Posts
-              </div>
-              <span className="badge badge-neutral" style={{ background: '#FEF2F2', color: '#DC2626' }}>{failedPosts.length} Failed</span>
-            </div>
-            {failedPosts.length === 0 ? (
-              <p style={{ fontSize: '13px', color: '#5F6B85', margin: 0 }}>
-                No failed posts.
-              </p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {failedPosts.map((post) => (
-                  <div key={post.id} style={{ padding: '14px 16px', background: '#FEF2F2', border: '1px solid #FECACA', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
-                    <div style={{ flex: 1, minWidth: '240px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
-                        <span className="badge" style={{ background: '#DC2626', color: '#FFFFFF', fontSize: '10px' }}>FAILED</span>
-                        <span style={{ fontSize: '12px', color: '#64748B' }}>{post.scheduledDate} {post.scheduledTime}</span>
-                        {post.platforms.map((plt) => (
-                          <span key={plt} className="badge badge-neutral" style={{ fontSize: '10px' }}>{getPlatformLabel(plt)}</span>
-                        ))}
-                      </div>
-                      <h4 style={{ fontSize: '14px', fontWeight: '800', color: '#111625', margin: '0 0 4px' }}>{post.title}</h4>
-                      {post.publishError && (
-                        <p style={{ fontSize: '12px', color: '#B91C1C', margin: 0 }}>{post.publishError}</p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-outline"
-                      onClick={() => handleOpenEditPost(post)}
-                    >
-                      <Edit3 size={13} />
-                      <span>Edit</span>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Publishing History Section */}
-          <div className="glass-panel">
-            <div className="panel-header">
-              <div className="panel-title">
-                <CheckCircle2 size={18} color="#059669" />
-                Publishing History
-              </div>
-              <span className="badge badge-success">{publishedPosts.length} Published</span>
-            </div>
-            {publishedPosts.length === 0 ? (
-              <p style={{ fontSize: '13px', color: '#5F6B85', margin: 0 }}>
-                No published posts yet.
-              </p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {publishedPosts.map((post) => (
-                  <div key={post.id} style={{ padding: '14px 16px', background: '#FAFBFD', border: '1px solid #E8ECF5', borderRadius: '12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-                    <div style={{ flex: 1, minWidth: '240px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px', flexWrap: 'wrap' }}>
-                        <span className="badge badge-success" style={{ fontSize: '10px' }}>PUBLISHED</span>
-                        <span style={{ fontSize: '12px', color: '#64748B' }}>{post.publishedAt ? new Date(post.publishedAt).toLocaleString() : `${post.scheduledDate} ${post.scheduledTime}`}</span>
-                        {post.platforms.map((plt) => (
-                          <span key={plt} className="badge badge-neutral" style={{ fontSize: '10px' }}>{getPlatformLabel(plt)}</span>
-                        ))}
-                      </div>
-                      <h4 style={{ fontSize: '14px', fontWeight: '800', color: '#111625', margin: '0 0 4px' }}>{post.title}</h4>
-                      {post.externalPostId && (
-                        <div style={{ fontSize: '11px', color: '#475569', fontFamily: 'monospace' }}>Post ID: {post.externalPostId}</div>
-                      )}
-                    </div>
-                    {post.externalPostUrl && (
-                      <a href={post.externalPostUrl} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline" style={{ textDecoration: 'none' }}>
-                        <ExternalLink size={13} />
-                        <span>View Live Post</span>
-                      </a>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       )}
+
       {/* Reschedule Post Modal (Task 11) */}
       {rescheduleModal && (
-        <div className="modal-backdrop" onClick={() => !isSavingReschedule && setRescheduleModal(null)}>
-          <div className="modal-content" style={{ maxWidth: '440px', width: '92%' }} onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <div className="panel-title">
+        <div className="dashboard-modal-backdrop" onClick={() => !isSavingReschedule && setRescheduleModal(null)}>
+          <div className="dashboard-modal-container" style={{ maxWidth: '440px', width: '92%' }} onClick={(e) => e.stopPropagation()}>
+            <div className="panel-header" style={{ padding: '16px 20px', borderBottom: '1px solid #E8ECF5', margin: 0 }}>
+              <div className="panel-title" style={{ fontSize: '16px', fontWeight: '800', color: '#111625' }}>
                 <Clock size={18} color="#6E56CF" />
                 <span>Reschedule Post</span>
               </div>

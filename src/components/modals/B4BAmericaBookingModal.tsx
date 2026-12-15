@@ -112,7 +112,7 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '16px'
+        padding: 'clamp(10px, 3vw, 16px)'
       }}
       onClick={(e) => {
         if (e.target === e.currentTarget) resetAndClose();
@@ -124,7 +124,7 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
           borderRadius: '18px',
           width: '100%',
           maxWidth: '620px',
-          maxHeight: '90vh',
+          maxHeight: '90dvh',
           overflowY: 'auto',
           boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(226, 232, 240, 0.8)',
           border: '1px solid #E2E8F0',
@@ -138,7 +138,7 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
           style={{
             background: 'linear-gradient(135deg, #1E1B4B 0%, #064E3B 100%)',
             color: '#FFFFFF',
-            padding: '24px 28px',
+            padding: 'clamp(16px, 4vw, 24px) clamp(16px, 4vw, 28px)',
             borderTopLeftRadius: '17px',
             borderTopRightRadius: '17px',
             position: 'relative'
@@ -167,7 +167,7 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
             <X size={18} />
           </button>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px', paddingRight: '38px' }}>
             <span
               style={{
                 background: 'rgba(255, 255, 255, 0.18)',
@@ -209,7 +209,7 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div style={{ padding: '24px 28px' }}>
+        <div style={{ padding: 'clamp(16px, 4vw, 24px) clamp(16px, 4vw, 28px)' }}>
           {isSubmitted ? (
             <div style={{ textAlign: 'center', padding: '30px 10px' }}>
               <div
@@ -292,12 +292,12 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
               </div>
 
               {/* Format & Team Size */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
-                <div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '14px' }}>
+                <div style={{ minWidth: 0 }}>
                   <label style={{ display: 'block', fontSize: '12.5px', fontWeight: '700', color: '#0F172A', marginBottom: '6px' }}>
                     Preferred Meeting Format
                   </label>
-                  <div style={{ display: 'flex', gap: '8px' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                     <button
                       type="button"
                       onClick={() => setFormat('VIDEO')}
@@ -364,7 +364,7 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
               </div>
 
               {/* Date & Time Picker */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '14px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 210px), 1fr))', gap: '14px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '12.5px', fontWeight: '700', color: '#0F172A', marginBottom: '6px' }}>
                     Preferred Date
@@ -400,7 +400,7 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
               </div>
 
               {/* Contact Information */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '12px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#0F172A', marginBottom: '5px' }}>
                     Contact Name
@@ -497,7 +497,7 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
               )}
 
               {/* Action Buttons */}
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '10px', marginTop: '6px' }}>
                 <button
                   type="button"
                   className="btn btn-outline"

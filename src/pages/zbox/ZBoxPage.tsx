@@ -717,7 +717,7 @@ export const ZBoxPage: React.FC = () => {
             <div className="zbox-mail-detail-pane">
               {selectedMessage ? (
                 <>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--color-border)', paddingBottom: '14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--color-border)', paddingBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
                     <div>
                       <h2 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--color-text-primary)', marginBottom: '6px' }}>
                         {selectedMessage.subject}
@@ -736,7 +736,7 @@ export const ZBoxPage: React.FC = () => {
                   </div>
 
                   {selectedMessage.hasAttachment && selectedMessage.attachmentName && (
-                    <div style={{ padding: '12px 16px', background: 'var(--color-bg-alt)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div style={{ padding: '12px 16px', background: 'var(--color-bg-alt)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Paperclip size={16} color="var(--color-primary)" />
                         <span style={{ fontSize: '13px', fontWeight: 600 }}>{selectedMessage.attachmentName}</span>
@@ -1723,7 +1723,7 @@ export const ZBoxPage: React.FC = () => {
             </div>
 
             <form onSubmit={handleSendCompose} className="store-modal-body">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px', marginBottom: '4px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', background: '#F8FAFC', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px', marginBottom: '4px', flexWrap: 'wrap', gap: '8px' }}>
                 <span style={{ color: 'var(--color-text-muted)', fontWeight: 600 }}>From Address:</span>
                 <span style={{ fontWeight: 700, color: 'var(--color-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Globe size={13} />
@@ -1803,7 +1803,7 @@ export const ZBoxPage: React.FC = () => {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '12px', borderTop: '1px solid var(--color-border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '12px', borderTop: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className="btn btn-outline"
@@ -1889,7 +1889,7 @@ export const ZBoxPage: React.FC = () => {
             <div className="store-modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
               {/* If already active and verified */}
               {activeCustomDomain && domainVerified && (
-                <div style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: '10px', padding: '14px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
+                <div style={{ background: '#ECFDF5', border: '1px solid #A7F3D0', borderRadius: '10px', padding: '14px 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                     <CheckCircle2 size={22} color="#059669" />
                     <div>
@@ -1922,7 +1922,7 @@ export const ZBoxPage: React.FC = () => {
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px', color: '#1E293B' }}>
                     1. Enter Your Registered Business Domain
                   </label>
-                  <div style={{ display: 'flex', gap: '8px' }}>
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <input
                       type="text"
                       className="input-field"
@@ -1932,7 +1932,7 @@ export const ZBoxPage: React.FC = () => {
                         setCustomDomainInput(e.target.value);
                         if (domainVerified) setDomainVerified(false);
                       }}
-                      style={{ flex: 1 }}
+                      style={{ flex: '1 1 min(100%, 200px)', minWidth: 0 }}
                     />
                     <button
                       type="submit"
@@ -1960,7 +1960,7 @@ export const ZBoxPage: React.FC = () => {
 
                 {/* DNS Configuration Table */}
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
                     <label style={{ fontSize: '12px', fontWeight: 700, color: '#1E293B', margin: 0 }}>
                       2. Add Required DNS Records to Your Domain Host
                     </label>
@@ -2324,7 +2324,7 @@ export const ZBoxPage: React.FC = () => {
                   </div>
 
                   {/* Footer actions */}
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '10px', borderTop: '1px solid #E2E8F0' }}>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '10px', borderTop: '1px solid #E2E8F0', flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       className="btn btn-outline"
@@ -2451,7 +2451,7 @@ export const ZBoxPage: React.FC = () => {
                   </div>
 
                   {/* Founder Name & Business Name */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="form-grid-2" style={{ gap: '12px' }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
                         Founder / Owner Name:
@@ -2487,7 +2487,7 @@ export const ZBoxPage: React.FC = () => {
                     <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
                       Choose Solopreneur Email Handle:
                     </label>
-                    <div style={{ display: 'flex', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', maxWidth: '100%' }}>
                       <input
                         type="text"
                         className="input"
@@ -2495,9 +2495,9 @@ export const ZBoxPage: React.FC = () => {
                         value={soloEmailPrefix}
                         onChange={(e) => setSoloEmailPrefix(e.target.value.replace(/[^a-zA-Z0-9._-]/g, ''))}
                         required
-                        style={{ flex: 1, borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
+                        style={{ flex: 1, minWidth: 0, borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
                       />
-                      <span style={{ background: '#F1F5F9', border: '1px solid var(--color-border)', borderLeft: 'none', padding: '10px 14px', fontSize: '13px', fontWeight: 700, color: '#475569', borderTopRightRadius: 'var(--radius-md)', borderBottomRightRadius: 'var(--radius-md)' }}>
+                      <span style={{ background: '#F1F5F9', border: '1px solid var(--color-border)', borderLeft: 'none', padding: '10px 14px', fontSize: '13px', fontWeight: 700, color: '#475569', borderTopRightRadius: 'var(--radius-md)', borderBottomRightRadius: 'var(--radius-md)', flexShrink: 0, maxWidth: '50%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {activeCustomDomain ? `@${activeCustomDomain}` : '@zunme.ai'}
                       </span>
                     </div>
@@ -2520,7 +2520,7 @@ export const ZBoxPage: React.FC = () => {
                   </div>
 
                   {/* Pricing line & Action */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px solid #E2E8F0' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px solid #E2E8F0', flexWrap: 'wrap', gap: '12px' }}>
                     <div>
                       <div style={{ fontSize: '18px', fontWeight: 900, color: '#6E56CF' }}>
                         $9.99 <small style={{ fontSize: '12px', color: '#64748B' }}>/ month</small>
@@ -2529,7 +2529,7 @@ export const ZBoxPage: React.FC = () => {
                         Cancel anytime • 30-day money-back guarantee
                       </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '10px' }}>
+                    <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                       <button
                         type="button"
                         className="btn btn-outline"
@@ -2650,7 +2650,7 @@ export const ZBoxPage: React.FC = () => {
                     <div style={{ fontSize: '12px', fontWeight: 800, color: '#6E56CF', textTransform: 'uppercase', marginBottom: '8px' }}>
                       Selected Configuration Summary
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '12.5px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '10px', fontSize: '12.5px' }}>
                       <div>Accounts: <strong>{selectedAccountsTier}</strong></div>
                       <div>Storage: <strong>{selectedStorageTier} / box</strong></div>
                       <div>Video Optimization: <strong>{isMediaHeavy ? 'Active (4K Attachments)' : 'Standard'}</strong></div>
@@ -2677,7 +2677,7 @@ export const ZBoxPage: React.FC = () => {
                   {(() => {
                     const pricing = calculateConfigCost();
                     return (
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: '#F5F3FF', border: '1px solid #DDD6FE', borderRadius: '10px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: '#F5F3FF', border: '1px solid #DDD6FE', borderRadius: '10px', flexWrap: 'wrap', gap: '10px' }}>
                         <div>
                           <div style={{ fontSize: '12px', color: '#6E56CF', fontWeight: 700 }}>
                             Calculated Rate:
@@ -2693,7 +2693,7 @@ export const ZBoxPage: React.FC = () => {
                     );
                   })()}
 
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '10px', borderTop: '1px solid #E2E8F0' }}>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '10px', borderTop: '1px solid #E2E8F0', flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       className="btn btn-outline"
@@ -2811,7 +2811,7 @@ export const ZBoxPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="form-grid-2" style={{ gap: '12px' }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
                         Business Name:
@@ -2842,7 +2842,7 @@ export const ZBoxPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="form-grid-2" style={{ gap: '12px' }}>
                     <div>
                       <label style={{ display: 'block', fontSize: '12.5px', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
                         Phone / Contact Number:
@@ -2874,7 +2874,7 @@ export const ZBoxPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '10px', borderTop: '1px solid #E2E8F0' }}>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', paddingTop: '10px', borderTop: '1px solid #E2E8F0', flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       className="btn btn-outline"

@@ -7,7 +7,9 @@ import {
   Shield,
   ShieldCheck,
   CheckCircle2,
-  AlertCircle
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { apiClient } from '../../services/apiClient';
@@ -19,6 +21,8 @@ export const AdminUserManagementPage: React.FC = () => {
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'SUSPENDED'>('ALL');
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
 
   useEffect(() => {
     apiClient.getAdminUsers()
@@ -39,6 +43,10 @@ export const AdminUserManagementPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    setPage(1);
+  }, [searchQuery, statusFilter]);
+
   const filtered = adminUsers.filter((u) => {
     const matchesSearch =
       u.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -46,6 +54,19 @@ export const AdminUserManagementPage: React.FC = () => {
     const matchesStatus = statusFilter === 'ALL' || u.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
+
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * limit;
+  const paginatedUsers = filtered.slice(startIndex, startIndex + limit);
+  const rangeStart = total === 0 ? 0 : startIndex + 1;
+  const rangeEnd = Math.min(startIndex + limit, total);
+
+  const handleLimitChange = (nextLimit: number) => {
+    setLimit(nextLimit);
+    setPage(1);
+  };
 
   return (
     <div className="dashboard-page-container">
@@ -106,7 +127,7 @@ export const AdminUserManagementPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((u) => (
+              {paginatedUsers.map((u) => (
                 <tr key={u.id}>
                   <td>
                     <div style={{ fontWeight: '700', color: '#111625' }}>{u.fullName}</div>
@@ -144,6 +165,66 @@ export const AdminUserManagementPage: React.FC = () => {
               ))}
             </tbody>
           </table>
+        </div>
+
+        {/* Pagination Footer */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '12px 16px',
+            borderTop: '1px solid #E8ECF5',
+            gap: '12px',
+            flexWrap: 'wrap'
+          }}
+        >
+          <div style={{ fontSize: '12px', color: '#5F6B85' }}>
+            {total === 0 ? '0 users' : `Showing ${rangeStart}–${rangeEnd} of ${total} users`}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#5F6B85' }}>
+              <span>Rows:</span>
+              <select
+                aria-label="Users per page"
+                className="input-field"
+                value={limit}
+                onChange={(e) => handleLimitChange(Number(e.target.value))}
+                style={{ padding: '4px 8px', fontSize: '12px', height: '30px', width: 'auto', boxSizing: 'border-box', lineHeight: 'normal' }}
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </label>
+
+            <span style={{ fontSize: '12px', color: '#111625', fontWeight: '600' }}>
+              Page {currentPage} of {totalPages}
+            </span>
+
+            <div style={{ display: 'inline-flex', gap: '6px' }}>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={currentPage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft size={14} />
+                <span>Previous</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={total === 0 || currentPage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                <span>Next</span>
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

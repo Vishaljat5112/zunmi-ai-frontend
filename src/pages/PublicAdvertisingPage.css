@@ -181,7 +181,7 @@
 /* 7 Steps Grid */
 .onboarding-steps-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 16px;
 }
 
@@ -314,7 +314,7 @@
 
 .formats-catalog-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 16px;
 }
 
@@ -427,6 +427,25 @@
   }
 }
 
+@media (max-width: 640px) {
+  .public-ads-hero {
+    padding: 32px 0 28px;
+  }
+  .public-ads-card,
+  .pillar-box,
+  .public-ads-cta-banner {
+    padding: 22px 16px;
+    border-radius: 16px;
+  }
+  .card-header-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .format-card-top {
+    flex-wrap: wrap;
+  }
+}
+
 @media (max-width: 480px) {
   .public-ads-topbar {
     height: 54px;
@@ -440,10 +459,15 @@
   .public-ads-topbar-links {
     gap: 6px;
   }
+  .public-ads-back-btn span {
+    display: none;
+  }
   .public-ads-back-btn {
-    padding: 5px 10px;
-    font-size: 12px;
-    gap: 4px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
   }
   .public-ads-signin-btn {
     padding: 5px 12px;

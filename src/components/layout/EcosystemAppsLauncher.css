@@ -82,6 +82,8 @@
   top: calc(100% + 8px);
   right: 0;
   width: 310px;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 84px);
   background: #FFFFFF;
   border: 1px solid rgba(226, 232, 240, 0.95);
   border-radius: 18px;
@@ -89,7 +91,8 @@
   z-index: 1200;
   padding: 12px 10px 10px;
   animation: zboxFadeDown 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  overflow: visible;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 @keyframes zboxFadeDown {
@@ -132,7 +135,7 @@
 
 .ecosystem-apps-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px 2px;
 }
 
@@ -196,7 +199,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 86px;
+  max-width: 100%;
   line-height: 1.25;
 }
 
@@ -207,6 +210,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .ecosystem-footer-link {
@@ -241,13 +246,14 @@
 
   .ecosystem-launcher-dropdown {
     position: fixed;
-    top: 64px;
+    top: 72px;
     left: 12px;
     right: 12px;
     margin: 0 auto;
     width: auto;
     max-width: 320px;
-    max-height: calc(100vh - 84px);
+    max-height: calc(100vh - 88px);
+    max-height: calc(100dvh - 88px);
     overflow-y: auto;
     border-radius: 18px;
     box-shadow: 0 20px 48px -8px rgba(15, 23, 42, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.08);
@@ -255,9 +261,16 @@
   }
 }
 
+@media (max-width: 480px) {
+  .ecosystem-launcher-dropdown {
+    top: 58px;
+    max-height: calc(100dvh - 72px);
+  }
+}
+
 @media (max-width: 360px) {
   .ecosystem-launcher-dropdown {
-    top: 60px;
+    top: 58px;
     left: 8px;
     right: 8px;
     max-width: calc(100vw - 16px);
@@ -265,7 +278,7 @@
   }
 
   .ecosystem-apps-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 3px 2px;
   }
 

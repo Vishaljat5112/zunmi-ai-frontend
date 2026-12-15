@@ -5521,6 +5521,29 @@
    Tailored for all mobile screens (768px, 480px, 390px, 375px, 360px, 320px)
    ========================================================================== */
 
+/* Short-height desktop/laptop & mobile landscape safeguard */
+@media (max-height: 680px) {
+  .landing-page {
+    height: auto !important;
+    min-height: 100vh !important;
+    min-height: 100dvh !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+}
+
+/* Intermediate tablet widths (769px - 960px) */
+@media (max-width: 960px) {
+  .google-top-right-brand {
+    display: none !important;
+  }
+
+  .google-landing-header .mobile-menu-btn {
+    display: none !important;
+  }
+}
+
 /* Tablet & Mobile Screens (<= 768px) */
 @media (max-width: 768px) {
   .landing-page {
@@ -5821,6 +5844,12 @@
     flex-shrink: 0 !important;
   }
 
+  .google-capability-pill span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .google-capabilities-caption {
     font-size: 11.5px;
     line-height: 1.5;
@@ -6003,7 +6032,23 @@
 
   .google-settings-popup {
     min-width: 170px;
-    right: 0;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 24px);
+  }
+
+  .about-modal-backdrop {
+    padding: 10px;
+  }
+
+  .about-modal-header {
+    padding: 14px 16px;
+  }
+
+  .about-modal-body {
+    padding: 16px;
+    max-height: 80dvh;
   }
 }
 

@@ -295,7 +295,7 @@ export const SearchPage: React.FC = () => {
 
       {/* Part 10: Trigger Mode Control Bar (Manual vs Automatic) */}
       <div className="search-trigger-controls">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', maxWidth: '100%' }}>
           <span style={{ fontSize: '12px', fontWeight: '800', color: '#111625' }}>Trigger Mode:</span>
           <div className="trigger-mode-segmented">
             <button
@@ -624,7 +624,7 @@ export const SearchPage: React.FC = () => {
                 <Sparkles size={18} color="var(--color-primary)" />
                 <span>AI Research Synthesis</span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center flex-wrap gap-2">
                 {searchResult.sources.length > 0 ? (
                   <span className="badge badge-success">Grounding Verified</span>
                 ) : (
@@ -639,7 +639,7 @@ export const SearchPage: React.FC = () => {
 
             <p className="summary-body">{searchResult.summary}</p>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center flex-wrap gap-2">
               <button className="btn btn-outline btn-sm" onClick={handleCopySummary}>
                 {copiedSummary ? (
                   <>

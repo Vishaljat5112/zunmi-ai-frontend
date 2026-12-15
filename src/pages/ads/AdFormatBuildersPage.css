@@ -178,7 +178,7 @@
   box-sizing: border-box;
 }
 
-@media (max-width: 992px) {
+@media (max-width: 1180px) {
   .builder-workspace-grid {
     grid-template-columns: 1fr;
     gap: 20px;
@@ -202,11 +202,12 @@
   .ad-builders-header-actions {
     width: 100%;
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
   .ad-builders-header-actions .btn {
-    flex: 1;
+    flex: 1 1 auto;
     justify-content: center;
     font-size: 11.5px;
     padding: 8px 10px;
@@ -228,8 +229,8 @@
   }
 
   .phone-simulator-frame {
-    width: 270px;
-    height: 480px;
+    width: min(100%, 270px);
+    height: min(480px, 72dvh);
     border-width: 8px;
     border-radius: 28px;
   }

@@ -85,12 +85,12 @@ export const DesignEditorLaunchStage: React.FC = () => {
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
           gap: '20px'
         }}
       >
-        <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
-          <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="glass-panel" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', minWidth: 0 }}>
+          <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
             <span style={{ fontSize: '13px', fontWeight: 800, color: '#111625' }}>
               Initialized Artboard Payload
             </span>
@@ -109,7 +109,8 @@ export const DesignEditorLaunchStage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              padding: '24px'
+              padding: '16px',
+              overflow: 'hidden'
             }}
           >
             <DesignTemplateThumbnail
@@ -132,7 +133,7 @@ export const DesignEditorLaunchStage: React.FC = () => {
             <Info size={16} color="#6E56CF" /> Handoff Specification (MP-02 -&gt; MP-03)
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '12.5px' }}>
+          <div className="form-grid-2" style={{ gap: '10px', fontSize: '12.5px' }}>
             <div style={{ padding: '10px', background: '#FAFBFD', borderRadius: '10px', border: '1px solid #E8ECF5' }}>
               <div style={{ color: '#64748B', fontSize: '11px', fontWeight: 700 }}>TEMPLATE</div>
               <div style={{ color: '#111625', fontWeight: 700, marginTop: '2px' }}>{draft.templateName}</div>

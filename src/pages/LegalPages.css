@@ -159,6 +159,10 @@
   color: #64748B;
 }
 
+.legal-footnote svg {
+  flex-shrink: 0;
+}
+
 /* Contact Grid */
 .contact-grid {
   display: grid;
@@ -216,6 +220,7 @@
 .contact-icon-box {
   width: 40px;
   height: 40px;
+  flex-shrink: 0;
   border-radius: 10px;
   background: #FFFFFF;
   border: 1px solid #E8ECF5;
@@ -224,6 +229,11 @@
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 12px rgba(30, 20, 60, 0.04);
+}
+
+.contact-detail-item > div:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .detail-label {
@@ -387,6 +397,9 @@
   .legal-container {
     padding: 0 14px;
   }
+  .legal-main {
+    padding: 20px 0 36px;
+  }
   .legal-card {
     padding: 18px 14px;
     border-radius: 16px;
@@ -396,6 +409,13 @@
   }
   .legal-header {
     height: 56px;
+  }
+  .contact-form-card {
+    padding: 20px 16px;
+    border-radius: 16px;
+  }
+  .contact-title {
+    font-size: 1.45rem;
   }
 }
 

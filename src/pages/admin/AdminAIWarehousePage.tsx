@@ -382,10 +382,10 @@ export const AdminAIWarehousePage: React.FC = () => {
             </div>
 
             {/* Modal Body */}
-            <div className="admin-warehouse-modal-body" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px', maxHeight: '72vh', overflowY: 'auto' }}>
+            <div className="admin-warehouse-modal-body" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '18px', flex: 1, minHeight: 0, overflowY: 'auto' }}>
               {/* Asset Title & Description */}
               <div style={{ background: '#FAFBFD', padding: '16px', borderRadius: '12px', border: '1px solid #E8ECF5' }}>
-                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px', marginBottom: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px 12px', marginBottom: '8px' }}>
                   <h4 style={{ fontSize: '16px', fontWeight: '800', color: '#111625', margin: 0 }}>
                     {selectedAsset.title}
                   </h4>
@@ -399,7 +399,7 @@ export const AdminAIWarehousePage: React.FC = () => {
               </div>
 
               {/* Creator & Metadata Grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '12px' }}>
                 <div style={{ padding: '12px', background: '#FFFFFF', borderRadius: '10px', border: '1px solid #E8ECF5' }}>
                   <span style={{ fontSize: '11px', color: '#8C97B0', display: 'block' }}>Creator</span>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>

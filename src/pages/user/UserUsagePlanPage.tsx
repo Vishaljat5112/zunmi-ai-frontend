@@ -206,12 +206,12 @@ export const UserUsagePlanPage: React.FC = () => {
               }}
             >
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
                   <span style={{ fontSize: '16px', fontWeight: '800', color: '#111625' }}>{plan.name}</span>
                   {isPlanCurrent && <span className="badge badge-success">Current Plan</span>}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px', marginBottom: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: '4px', marginBottom: '12px' }}>
                   <span style={{ fontSize: '28px', fontWeight: '900', color: '#111625' }}>{plan.price}</span>
                   <span style={{ fontSize: '12px', color: '#5F6B85' }}>/ {plan.billingPeriod}</span>
                 </div>
@@ -222,8 +222,8 @@ export const UserUsagePlanPage: React.FC = () => {
 
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '20px' }}>
                   {plan.features.slice(0, 4).map((f, i) => (
-                    <li key={i} style={{ fontSize: '12px', color: '#374151', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <CheckCircle2 size={13} color="#059669" />
+                    <li key={i} style={{ fontSize: '12px', color: '#374151', display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
+                      <CheckCircle2 size={13} color="#059669" style={{ flexShrink: 0, marginTop: '2px' }} />
                       <span>{f}</span>
                     </li>
                   ))}

@@ -1805,7 +1805,7 @@ export const CreatorStudioPage: React.FC = () => {
           </div>
 
           {/* Wallet KPI Cards Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '16px' }}>
             <div className="glass-panel" style={{ padding: '20px' }}>
               <div style={{ fontSize: '12px', fontWeight: '700', color: '#5F6B85', textTransform: 'uppercase' }}>Available Balance</div>
               <div style={{ fontSize: '28px', fontWeight: '900', color: '#10B981', marginTop: '6px' }}>${formatUsd(creatorEarnings.availableBalance)}</div>
@@ -1952,11 +1952,11 @@ export const CreatorStudioPage: React.FC = () => {
         <div className="modal-overlay" onClick={() => setActiveModalAsset(null)}>
           <div
             className="modal-card"
-            style={{ maxWidth: '780px', width: '92%' }}
+            style={{ maxWidth: '780px', width: '100%' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                 <span className="badge badge-primary">{activeModalAsset.category}</span>
                 <span className="badge badge-neutral">{activeModalAsset.type}</span>
                 <span className="status-chip info">{activeModalAsset.licensing}</span>
@@ -2002,7 +2002,7 @@ export const CreatorStudioPage: React.FC = () => {
               </div>
 
               <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
                   <div style={{ fontSize: '12px', fontWeight: '800', color: '#6E56CF', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                     Full Blueprint Prompt Instructions
                   </div>
@@ -2028,7 +2028,7 @@ export const CreatorStudioPage: React.FC = () => {
                 ))}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', paddingTop: '14px', borderTop: '1px solid #F0F3FA' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', paddingTop: '14px', borderTop: '1px solid #F0F3FA', flexWrap: 'wrap' }}>
                 <button
                   className="btn btn-outline btn-sm"
                   onClick={() => handleCopyPrompt(activeModalAsset)}

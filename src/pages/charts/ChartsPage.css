@@ -69,6 +69,12 @@
   border-top: 1px solid #F1F4F9;
   padding-top: 16px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.charts-nav-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .charts-nav-tab {
@@ -85,6 +91,7 @@
   border: 1px solid transparent;
   transition: all 0.16s ease;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .charts-nav-tab:hover {
@@ -102,7 +109,7 @@
 /* Action Cards Grid */
 .charts-action-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 18px;
   margin-bottom: 32px;
 }
@@ -197,7 +204,7 @@
 /* Templates Grid */
 .charts-templates-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
   gap: 18px;
   margin-bottom: 36px;
 }
@@ -294,7 +301,7 @@
 .chart-editor-layout {
   display: flex;
   flex-direction: column;
-  height: calc(100vh - 80px);
+  height: calc(100dvh - 80px);
   background: #F8FAFD;
   position: relative;
   overflow: hidden;
@@ -330,7 +337,7 @@
 .chart-editor-body {
   display: flex;
   flex: 1;
-  height: calc(100% - 53px);
+  min-height: 0;
   position: relative;
   overflow: hidden;
 }
@@ -630,6 +637,20 @@
   box-sizing: border-box;
 }
 
+@media (max-width: 1280px) {
+  .chart-node-palette {
+    width: 200px;
+    min-width: 200px;
+    padding: 12px;
+  }
+
+  .chart-properties-panel {
+    width: 250px;
+    min-width: 250px;
+    padding: 14px;
+  }
+}
+
 @media (max-width: 1023px) {
   .charts-ai-gen-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -704,6 +725,16 @@
   .charts-section-header {
     flex-wrap: wrap;
     gap: 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .chart-canvas-area .react-flow__minimap {
+    display: none;
+  }
+
+  .phase-indicator-pill {
+    white-space: normal;
   }
 }
 

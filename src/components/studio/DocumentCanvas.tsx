@@ -1048,19 +1048,19 @@ export const DocumentCanvas: React.FC<DocumentCanvasProps> = ({ initialDocumentI
   const handleFitToWidth = () => {
     const vp = viewportRef.current;
     if (!vp) return;
-    const available = Math.max(320, vp.clientWidth - 48);
-    const pct = Math.max(50, Math.min(200, Math.floor((available / pageDims.widthPx) * 100)));
+    const available = Math.max(240, vp.clientWidth - 24);
+    const pct = Math.max(30, Math.min(200, Math.floor((available / pageDims.widthPx) * 100)));
     updatePageSettings({ zoom: pct });
   };
 
   const handleFitToPage = () => {
     const vp = viewportRef.current;
     if (!vp) return;
-    const availW = Math.max(320, vp.clientWidth - 48);
-    const availH = Math.max(320, vp.clientHeight - 64);
+    const availW = Math.max(240, vp.clientWidth - 24);
+    const availH = Math.max(240, vp.clientHeight - 48);
     const pctW = (availW / pageDims.widthPx) * 100;
     const pctH = (availH / pageDims.heightPx) * 100;
-    const pct = Math.max(50, Math.min(200, Math.floor(Math.min(pctW, pctH))));
+    const pct = Math.max(30, Math.min(200, Math.floor(Math.min(pctW, pctH))));
     updatePageSettings({ zoom: pct });
   };
 
@@ -1828,7 +1828,7 @@ export const DocumentCanvas: React.FC<DocumentCanvasProps> = ({ initialDocumentI
 
       {/* Top Document Title, Save Status & Quick Actions */}
       <div className="canvas-header-bar wp-no-print">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: '220px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 min(100%, 220px)', minWidth: 0, flexWrap: 'wrap' }}>
           <input
             type="text"
             value={documentTitle}
@@ -3674,13 +3674,13 @@ export const DocumentCanvas: React.FC<DocumentCanvasProps> = ({ initialDocumentI
             type="button"
             className="canvas-tool-btn"
             aria-label="Zoom Out"
-            onClick={() => updatePageSettings({ zoom: Math.max(50, pageSettings.zoom - 10) })}
+            onClick={() => updatePageSettings({ zoom: Math.max(30, pageSettings.zoom - 10) })}
           >
             <ZoomOut size={14} />
           </button>
           <input
             type="range"
-            min={50}
+            min={30}
             max={200}
             step={5}
             aria-label="Zoom"
@@ -3703,7 +3703,7 @@ export const DocumentCanvas: React.FC<DocumentCanvasProps> = ({ initialDocumentI
       {/* My Documents Modal */}
       {showDocsModal && (
         <div className="wp-preview-overlay wp-no-print" role="dialog" aria-label="My Documents">
-          <div className="wp-preview-modal" style={{ maxWidth: '760px', height: '78vh' }}>
+          <div className="wp-preview-modal" style={{ maxWidth: '760px', height: '78dvh' }}>
             <div className="wp-preview-header">
               <strong>My Word Processor Documents ({docsList.length})</strong>
               <div style={{ display: 'flex', gap: '8px' }}>
