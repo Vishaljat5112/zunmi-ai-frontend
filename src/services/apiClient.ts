@@ -3230,6 +3230,31 @@ export class ApiClient {
     });
   }
 
+  public async testCrmSyncConnection(id: string): Promise<{
+    success: boolean;
+    reachable: boolean;
+    status: number;
+    testedAt: string;
+  }> {
+    return this.request(`/crm/sync/connections/${encodeURIComponent(id)}/test`, {
+      method: 'POST'
+    });
+  }
+
+  public async runCrmSyncConnection(
+    id: string,
+    batchSize?: number
+  ): Promise<{
+    success: boolean;
+    syncedAt: string;
+    stats: { contactsSynced: number; dealsSynced: number };
+  }> {
+    return this.request(`/crm/sync/connections/${encodeURIComponent(id)}/sync`, {
+      method: 'POST',
+      body: JSON.stringify(batchSize ? { batchSize } : {})
+    });
+  }
+
   public async getCrmSyncMappings(connectionId: string): Promise<{
     success: boolean;
     mappings: Array<{

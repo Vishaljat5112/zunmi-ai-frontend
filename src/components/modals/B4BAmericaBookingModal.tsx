@@ -36,8 +36,8 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
   onBookingConfirmed
 }) => {
   const [topic, setTopic] = useState('AI One Stop Shop Overview & Onboarding');
-  const [preferredDate, setPreferredDate] = useState('2026-10-22');
-  const [preferredTime, setPreferredTime] = useState('11:00 AM EST');
+  const [preferredDate, setPreferredDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [preferredTime, setPreferredTime] = useState('10:00 AM EST');
   const [format, setFormat] = useState<'VIDEO' | 'PHONE' | 'GROUP'>('VIDEO');
   const [teamSize, setTeamSize] = useState('1-5 members');
   const [contactName, setContactName] = useState('');
@@ -231,8 +231,8 @@ export const B4BAmericaBookingModal: React.FC<B4BAmericaBookingModalProps> = ({
                 Training Session Requested Successfully!
               </h3>
               <p style={{ fontSize: '14px', color: '#475569', maxWidth: '440px', margin: '0 auto 18px', lineHeight: '1.5' }}>
-                Your dedicated B4B America Education Lead (<strong>Sarah Jenkins</strong>) has received your request for{' '}
-                <strong>{preferredDate}</strong> at <strong>{preferredTime}</strong>. A calendar invite and prep guide have been sent.
+                Your B4B America training request for <strong>{preferredDate}</strong> at <strong>{preferredTime}</strong> has been saved
+                {bookingId ? <> (Reference: <strong>{bookingId}</strong>)</> : null}.
               </p>
               <div
                 style={{

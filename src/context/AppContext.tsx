@@ -605,12 +605,12 @@ const INITIAL_BUSINESS_PROJECTS: BusinessProject[] = [
 ];
 
 const INITIAL_BRAND_PROFILE: BrandProfileData = {
-  brandName: 'Zunme AI',
-  tagline: 'Your Unified AI Workspace for Ideas, Research & Creation',
-  voiceTone: 'Visionary, authoritative, precise, and empowering',
-  targetAudience: 'Creators, solopreneurs, digital marketers, agency teams, and tech-forward startups',
-  coreValues: 'Grounding in verified truth, extreme speed, aesthetic elegance, and creator ownership',
-  missionStatement: 'To eliminate the fragmentation of modern creative workflows by consolidating live research, synthesis, and asset storage into an intuitive ecosystem.'
+  brandName: '',
+  tagline: '',
+  voiceTone: '',
+  targetAudience: '',
+  coreValues: '',
+  missionStatement: ''
 };
 
 const INITIAL_CALENDAR_EVENTS: CalendarEvent[] = [
@@ -916,6 +916,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSearchError(null);
     setGeneratedContent(null);
     setContentError(null);
+    setBrandProfile(INITIAL_BRAND_PROFILE);
     showToast('Signed out of workspace', 'info');
   };
 
