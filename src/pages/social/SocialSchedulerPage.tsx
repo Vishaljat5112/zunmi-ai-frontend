@@ -66,7 +66,7 @@ interface ScheduledPost {
   platforms: SocialPlatform[];
   scheduledDate: string; // YYYY-MM-DD
   scheduledTime: string; // HH:mm
-  status: 'SCHEDULED' | 'PUBLISHED' | 'DRAFT' | 'FAILED';
+  status: 'SCHEDULED' | 'PUBLISHING' | 'PARTIAL' | 'PUBLISHED' | 'DRAFT' | 'FAILED' | 'CANCELLED';
   hasMedia: boolean;
   attachmentId?: string | null;
   mediaUrl?: string | null;
@@ -82,13 +82,19 @@ interface ScheduledPost {
   externalPostUrl?: string | null;
   publishError?: string | null;
   publishedAt?: string | null;
-  targetAccountIds?: Record<string, string> | null;
+  targetAccountIds?: Record<string, string | string[]> | null;
   platformPublishResults?: Array<{
     platform: string;
-    status: 'PUBLISHED' | 'FAILED' | 'PENDING';
+    status: 'PUBLISHED' | 'FAILED' | 'PENDING' | 'PUBLISHING' | 'PROCESSING';
+    publicationId?: string;
+    accountId?: string | null;
+    accountName?: string | null;
     externalPostId?: string | null;
     externalPostUrl?: string | null;
     error?: string | null;
+    errorCode?: string | null;
+    retryable?: boolean;
+    nextRetryAt?: string | null;
   }>;
   optimalScore?: number;
   engagementStats?: {
@@ -119,7 +125,36 @@ interface ConnectedAccount {
   status: 'MANUALLY ADDED' | 'CONNECTED' | 'DISCONNECTED' | 'NEEDS_REAUTH' | 'NOT_CONFIGURED';
   oauthConnected: boolean;
   lastSynced: string;
+  accountType?: string | null;
+  reconnectRequired?: boolean;
+  publishReady?: boolean;
+  readinessReasons?: string[];
 }
+
+const READINESS_REASON_LABELS: Record<string, string> = {
+  RECONNECT_REQUIRED: 'Reconnect to discover your Pages',
+  MIGRATION_REQUIRED: 'Server update pending',
+  NO_TOKEN: 'No access token stored',
+  TOKEN_UNVERIFIED: 'Token could not be verified',
+  TOKEN_INVALID_OR_EXPIRED: 'Token expired or invalid',
+  MISSING_PERMISSIONS: 'Required permissions were not granted',
+  MISSING_PAGE_TASK: 'Your Page role cannot create content',
+  NOT_PROFESSIONAL_ACCOUNT: 'Instagram account must be Business or Creator',
+  SCOPES_UNVERIFIED: 'Granted permissions could not be verified',
+  NOT_A_PUBLISH_TARGET: 'Not a publishing target'
+};
+
+const describeReadiness = (reasons?: string[]): string =>
+  (reasons || []).map((r) => READINESS_REASON_LABELS[r] || r).join('; ');
+
+const statusBadgeClass = (status: string) =>
+  status === 'PUBLISHED' ? 'badge-success' : status === 'FAILED' || status === 'PARTIAL' ? 'badge-danger' : 'badge-neutral';
+// Mirrors the backend lifecycle: PUBLISHING covers in-flight accounts AND accounts waiting for an automatic retry.
+const statusLabel = (status: string, results?: ScheduledPost['platformPublishResults']) =>
+  status === 'PARTIAL' ? 'Partially failed'
+    : status === 'PUBLISHING'
+      ? (results?.some((r) => r.status === 'FAILED' && r.retryable && r.nextRetryAt) ? 'Retry scheduled' : 'Publishing…')
+      : status;
 
 export const SocialSchedulerPage: React.FC = () => {
   const { showToast, user } = useApp();
@@ -260,7 +295,7 @@ export const SocialSchedulerPage: React.FC = () => {
     }
     const rawStatus = String(p.status || 'SCHEDULED').toUpperCase();
     const normalizedStatus: ScheduledPost['status'] =
-      rawStatus === 'PUBLISHED' ? 'PUBLISHED' : rawStatus === 'DRAFT' ? 'DRAFT' : rawStatus === 'FAILED' ? 'FAILED' : 'SCHEDULED';
+      rawStatus === 'PUBLISHED' ? 'PUBLISHED' : rawStatus === 'DRAFT' ? 'DRAFT' : rawStatus === 'FAILED' ? 'FAILED' : rawStatus === 'PUBLISHING' ? 'PUBLISHING' : rawStatus === 'PARTIAL' ? 'PARTIAL' : rawStatus === 'CANCELLED' ? 'CANCELLED' : 'SCHEDULED';
     return {
       id: String(p.id),
       title: String(p.title || ''),
@@ -1295,6 +1330,7 @@ export const SocialSchedulerPage: React.FC = () => {
     setMediaFileName(null);
     setUploadProgress(0);
     setUploadError(null);
+    setTargetAccountIds({});
   };
 
   // Load authenticated blob preview for an attachment ID
@@ -1326,6 +1362,14 @@ export const SocialSchedulerPage: React.FC = () => {
     setMediaFileName(post.attachmentId ? `Attachment (${post.attachmentId.slice(0, 8)})` : (post.mediaUrl ? 'Library Asset' : null));
     setUploadProgress(0);
     setUploadError(null);
+    const loadedTargets: Record<string, string> = {};
+    if (post.targetAccountIds && typeof post.targetAccountIds === 'object') {
+      for (const [plt, val] of Object.entries(post.targetAccountIds)) {
+        const first = Array.isArray(val) ? val[0] : val;
+        if (typeof first === 'string' && first) loadedTargets[plt] = first;
+      }
+    }
+    setTargetAccountIds(loadedTargets);
     if (post.attachmentId) {
       loadAttachmentPreview(post.attachmentId);
     } else if (post.mediaUrl && (post.mediaUrl.startsWith('http') || post.mediaUrl.startsWith('/'))) {
@@ -1432,6 +1476,7 @@ export const SocialSchedulerPage: React.FC = () => {
     setMediaFileName(null);
     setUploadProgress(0);
     setUploadError(null);
+    setTargetAccountIds({});
   };
 
   // Toggle platform selection in composer
@@ -1643,6 +1688,21 @@ export const SocialSchedulerPage: React.FC = () => {
     }
   };
 
+  // While the backend scheduler is publishing (or retrying), poll the real status. No optimistic success is ever shown.
+  const hasActivePublishing = posts.some(
+    (p) => p.status === 'PUBLISHING' || Boolean(p.platformPublishResults?.some((r) => r.status === 'PROCESSING' || r.status === 'PUBLISHING'))
+  );
+  useEffect(() => {
+    if (!hasActivePublishing) return undefined;
+    const timer = setInterval(() => {
+      apiClient.getSocialPosts().then((res) => {
+        if (Array.isArray(res.posts)) setPosts(res.posts.map((p) => mapRawDbPost(p as Record<string, unknown>)));
+      }).catch(() => {});
+    }, 20000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasActivePublishing]);
+
   const refreshAccounts = async () => {
     const [res, oauthRes] = await Promise.all([
       apiClient.getSocialAccounts(),
@@ -1677,10 +1737,43 @@ export const SocialSchedulerPage: React.FC = () => {
           accentColor: getPlatformBadgeColor(plat),
           status: resolvedStatus,
           oauthConnected: isOauthConnected,
-          lastSynced: a.connected_at ? new Date(String(a.connected_at)).toLocaleDateString() : 'Saved'
+          lastSynced: a.connected_at ? new Date(String(a.connected_at)).toLocaleDateString() : 'Saved',
+          accountType: a.account_type ? String(a.account_type) : null,
+          reconnectRequired: Boolean(a.reconnect_required),
+          publishReady: Boolean(a.publish_ready),
+          readinessReasons: Array.isArray((a.readiness as { reasons?: unknown } | null)?.reasons)
+            ? ((a.readiness as { reasons: string[] }).reasons)
+            : a.reconnect_required
+            ? ['RECONNECT_REQUIRED']
+            : []
         };
       });
       setAccounts(dbAccs);
+    }
+  };
+
+  const handleCheckReadiness = async (acc: ConnectedAccount) => {
+    try {
+      const res = await apiClient.checkSocialAccountReadiness(acc.id);
+      await refreshAccounts();
+      if (res.readiness?.ready) {
+        showToast(`${acc.name} is ready for publishing.`, 'success');
+      } else {
+        showToast(`${acc.name} is not publish-ready: ${describeReadiness(res.readiness?.reasons) || 'unknown reason'}`, 'warning');
+      }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Readiness check failed', 'error');
+    }
+  };
+
+  const handleDisconnectFacebookConnection = async (acc: ConnectedAccount) => {
+    if (!window.confirm('Disconnect Facebook? This removes the Facebook login and ALL its connected Pages from Zunmi.')) return;
+    try {
+      await apiClient.disconnectSocialConnection(acc.id);
+      await refreshAccounts();
+      showToast('Facebook connection and its Pages were disconnected.', 'info');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to disconnect Facebook', 'error');
     }
   };
 
@@ -1702,10 +1795,34 @@ export const SocialSchedulerPage: React.FC = () => {
     refreshAccounts().catch(() => {});
   }, []);
 
+  // Result of the Facebook / Instagram OAuth redirect (?oauth=success|error)
+  useEffect(() => {
+    const result = searchParams.get('oauth');
+    if (!result) return;
+    const platformParam = searchParams.get('platform') || 'account';
+    if (result === 'success') {
+      const count = Number(searchParams.get('accounts') || '0');
+      showToast(
+        platformParam === 'facebook'
+          ? `Facebook connected. ${count} Page(s) discovered. Check readiness before publishing.`
+          : `${platformParam.charAt(0).toUpperCase()}${platformParam.slice(1)} connected. Check readiness before publishing.`,
+        'success'
+      );
+      refreshAccounts().catch(() => {});
+    } else {
+      showToast(searchParams.get('reason') || 'Connection failed. Please try again.', 'error');
+    }
+    window.history.replaceState({}, '', window.location.pathname);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Publish Now: external OAuth publishing is not configured locally
   const isPostPublishEligible = (post: ScheduledPost): { eligible: boolean; reason?: string } => {
     if (post.status === 'PUBLISHED') {
       return { eligible: false, reason: 'Post is already published.' };
+    }
+    if (post.status === 'PUBLISHING') {
+      return { eligible: false, reason: 'Publishing is already in progress.' };
     }
     const ap = post.approvalStatus || 'DRAFT';
     if (ap === 'PENDING_APPROVAL') {
@@ -1720,7 +1837,66 @@ export const SocialSchedulerPage: React.FC = () => {
     return { eligible: true };
   };
 
-  const handlePublishNow = async (post: ScheduledPost, options?: { retryFailedOnly?: boolean }) => {
+  // Publish dialog: choose which connected Facebook Pages / Instagram accounts receive the post
+  const [publishDialogPost, setPublishDialogPost] = useState<ScheduledPost | null>(null);
+  const [publishSelection, setPublishSelection] = useState<string[]>([]);
+
+  const getPublishCandidates = (post: ScheduledPost) => {
+    const wanted = new Set((post.platforms || []).map((p) => String(p).toLowerCase()));
+    return accounts
+      .filter((a) => a.oauthConnected && (a.platform === 'facebook' || a.platform === 'instagram') && (wanted.size === 0 || wanted.has(a.platform)))
+      .filter((a) => a.accountType !== 'FB_USER')
+      .map((a) => {
+        const typeOk = a.platform === 'facebook' ? a.accountType === 'FB_PAGE' : a.accountType === 'IG_BUSINESS' || a.accountType === 'IG_CREATOR';
+        let blocked: string | null = null;
+        if (a.reconnectRequired) blocked = 'Reconnect required';
+        else if (!typeOk) blocked = 'Reconnect to enable publishing';
+        else if (a.status === 'NEEDS_REAUTH') blocked = 'Needs reauthorization';
+        else if (!a.publishReady) blocked = describeReadiness(a.readinessReasons) || 'Not publish-ready';
+        return { account: a, blocked };
+      });
+  };
+
+  const openPublishDialog = (post: ScheduledPost) => {
+    const check = isPostPublishEligible(post);
+    if (!check.eligible) {
+      showToast(check.reason || 'Post is not eligible for publishing.', 'warning');
+      return;
+    }
+    const candidates = getPublishCandidates(post).filter((c) => !c.blocked);
+    const preselected = new Set<string>();
+    const saved = Object.values(post.targetAccountIds || {}).flatMap((v) => (Array.isArray(v) ? v : [v]));
+    for (const c of candidates) if (saved.includes(c.account.id)) preselected.add(c.account.id);
+    if (preselected.size === 0) {
+      for (const platform of ['facebook', 'instagram']) {
+        const forPlatform = candidates.filter((c) => c.account.platform === platform);
+        if (forPlatform.length === 1) preselected.add(forPlatform[0].account.id);
+      }
+    }
+    setPublishSelection(Array.from(preselected));
+    setPublishDialogPost(post);
+  };
+
+  // Instagram may still be processing media; poll the backend until every account has a final state.
+  const pollPublishing = async (postId: string) => {
+    for (let i = 0; i < 20; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 15000));
+      try {
+        const res = await apiClient.refreshSocialPostPublications(postId);
+        await refreshPosts();
+        if (!res.inProgress) {
+          const failed = (res.results || []).filter((r) => r.status === 'FAILED').length;
+          showToast(failed === 0 ? 'Publishing finished.' : `Publishing finished with ${failed} failure(s). Open the post for details.`, failed === 0 ? 'success' : 'warning');
+          return;
+        }
+      } catch {
+        showToast('Could not check publishing status right now. Refresh the post to see the latest state.', 'warning');
+        return;
+      }
+    }
+  };
+
+  const handlePublishNow = async (post: ScheduledPost, options?: { retryFailedOnly?: boolean; accountIds?: string[] }) => {
     const check = isPostPublishEligible(post);
     if (!check.eligible) {
       showToast(check.reason || 'Post is not eligible for publishing.', 'warning');
@@ -1729,21 +1905,27 @@ export const SocialSchedulerPage: React.FC = () => {
     setPublishingPostIds((prev) => ({ ...prev, [post.id]: true }));
     try {
       const res = await apiClient.publishSocialPost(post.id, {
-        targetAccountIds: post.targetAccountIds || (Object.keys(targetAccountIds).length > 0 ? targetAccountIds : undefined),
+        accountIds: options?.accountIds,
         retryFailedOnly: Boolean(options?.retryFailedOnly)
       });
       await refreshPosts();
       const failedCount = (res.results || []).filter((r) => r.status === 'FAILED').length;
       const publishedCount = (res.results || []).filter((r) => r.status === 'PUBLISHED').length;
-      if (res.success && failedCount === 0) {
+      if (res.inProgress) {
+        showToast('Instagram is still processing the media. Publishing will complete automatically; keep this page open.', 'info');
+        pollPublishing(post.id).catch(() => {});
+      } else if (res.success && failedCount === 0) {
         showToast(
           publishedCount > 0 ? `Published to ${publishedCount} platform(s) successfully.` : 'Post published successfully.',
           'success'
         );
       } else if (publishedCount > 0 && failedCount > 0) {
-        showToast(`Published to ${publishedCount} platform(s), ${failedCount} failed. Check error details to retry.`, 'warning');
+        showToast(`Published to ${publishedCount} account(s), ${failedCount} failed. Check error details to retry.`, 'warning');
       } else {
-        showToast(res.error || 'Publishing failed. Review error details and retry.', 'error');
+        showToast(
+          (res.results || []).find((r) => r.error)?.error || res.error || 'Publishing failed. Review error details and retry.',
+          'error'
+        );
       }
     } catch (err) {
       await refreshPosts().catch(() => {});
@@ -1855,7 +2037,7 @@ export const SocialSchedulerPage: React.FC = () => {
     return !Number.isNaN(dt.getTime()) && dt.getTime() >= Date.now() - 60_000;
   });
   const draftPosts = filteredPosts.filter((p) => p.status === 'DRAFT');
-  const failedPosts = filteredPosts.filter((p) => p.status === 'FAILED');
+  const failedPosts = filteredPosts.filter((p) => p.status === 'FAILED' || p.status === 'PARTIAL');
   const publishedPosts = filteredPosts.filter((p) => p.status === 'PUBLISHED');
 
   // Calendar cells generation for responsive monthly calendar
@@ -2439,8 +2621,8 @@ export const SocialSchedulerPage: React.FC = () => {
                               >
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '4px' }}>
                                   <span style={{ fontSize: '10.5px', fontWeight: '800', color: '#6E56CF' }}>{post.scheduledTime}</span>
-                                  <span className={`badge ${post.status === 'PUBLISHED' ? 'badge-success' : post.status === 'FAILED' ? 'badge-danger' : 'badge-neutral'}`} style={{ fontSize: '9px', padding: '1px 6px' }}>
-                                    {post.status}
+                                  <span className={`badge ${statusBadgeClass(post.status)}`} style={{ fontSize: '9px', padding: '1px 6px' }}>
+                                    {statusLabel(post.status, post.platformPublishResults)}
                                   </span>
                                 </div>
                                 <div style={{ fontSize: '12px', fontWeight: '700', color: '#0F172A' }}>{post.title}</div>
@@ -2514,8 +2696,8 @@ export const SocialSchedulerPage: React.FC = () => {
                             <span style={{ fontSize: '12px', fontWeight: '800', color: '#6E56CF', background: '#EFEBFC', padding: '2px 8px', borderRadius: '6px' }}>
                               {post.scheduledTime}
                             </span>
-                            <span className={`badge ${post.status === 'PUBLISHED' ? 'badge-success' : post.status === 'FAILED' ? 'badge-danger' : 'badge-neutral'}`} style={{ fontSize: '10px' }}>
-                              {post.status}
+                            <span className={`badge ${statusBadgeClass(post.status)}`} style={{ fontSize: '10px' }}>
+                              {statusLabel(post.status, post.platformPublishResults)}
                             </span>
                             {post.platforms.map((plt) => (
                               <span key={plt} style={{ fontSize: '11px', fontWeight: '700', color: getPlatformBadgeColor(plt), background: '#FFFFFF', border: `1px solid ${getPlatformBadgeColor(plt)}30`, padding: '2px 8px', borderRadius: '6px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -2734,7 +2916,7 @@ export const SocialSchedulerPage: React.FC = () => {
                       )}
 
                       {/* Platform-wise Publishing Status & External URL/ID */}
-                      {(post.platformPublishResults?.length || post.externalPostId || post.externalPostUrl || post.status === 'PUBLISHED' || post.status === 'FAILED') && (
+                      {(post.platformPublishResults?.length || post.externalPostId || post.externalPostUrl || post.status === 'PUBLISHED' || post.status === 'FAILED' || post.status === 'PARTIAL' || post.status === 'PUBLISHING') && (
                         <div style={{ marginTop: '10px', display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
                           <span
                             style={{
@@ -2742,15 +2924,15 @@ export const SocialSchedulerPage: React.FC = () => {
                               fontWeight: '800',
                               padding: '2px 8px',
                               borderRadius: '999px',
-                              background: post.status === 'PUBLISHED' ? '#ECFDF5' : post.status === 'FAILED' ? '#FEF2F2' : '#EEF2FF',
-                              color: post.status === 'PUBLISHED' ? '#059669' : post.status === 'FAILED' ? '#DC2626' : '#4F46E5'
+                              background: post.status === 'PUBLISHED' ? '#ECFDF5' : post.status === 'FAILED' || post.status === 'PARTIAL' ? '#FEF2F2' : '#EEF2FF',
+                              color: post.status === 'PUBLISHED' ? '#059669' : post.status === 'FAILED' || post.status === 'PARTIAL' ? '#DC2626' : '#4F46E5'
                             }}
                           >
-                            {post.status}
+                            {statusLabel(post.status, post.platformPublishResults)}
                           </span>
-                          {post.platformPublishResults?.map((pr) => (
+                          {post.platformPublishResults?.map((pr, prIndex) => (
                             <span
-                              key={pr.platform}
+                              key={`${pr.platform}-${pr.accountId || prIndex}`}
                               style={{
                                 fontSize: '11px',
                                 fontWeight: '700',
@@ -2764,7 +2946,7 @@ export const SocialSchedulerPage: React.FC = () => {
                               }}
                               title={pr.error || undefined}
                             >
-                              {getPlatformLabel(pr.platform as SocialPlatform)}: {pr.status}
+                              {getPlatformLabel(pr.platform as SocialPlatform)}{pr.accountName ? ` · ${pr.accountName}` : ''}: {pr.status}{pr.status === 'FAILED' && pr.retryable && pr.nextRetryAt ? ` (retrying ${new Date(pr.nextRetryAt).toLocaleString()})` : ''}
                               {pr.externalPostUrl && (
                                 <a href={pr.externalPostUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', display: 'inline-flex', alignItems: 'center' }}>
                                   <ExternalLink size={11} />
@@ -2812,7 +2994,7 @@ export const SocialSchedulerPage: React.FC = () => {
                             {post.publishError ||
                               post.platformPublishResults
                                 ?.filter((r) => r.error)
-                                .map((r) => `${getPlatformLabel(r.platform as SocialPlatform)}: ${r.error}`)
+                                .map((r) => `${getPlatformLabel(r.platform as SocialPlatform)}${r.accountName ? ` (${r.accountName})` : ''}: ${r.error}`)
                                 .join(' | ')}
                           </span>
                         </div>
@@ -2832,14 +3014,22 @@ export const SocialSchedulerPage: React.FC = () => {
                       {(() => {
                         const elig = isPostPublishEligible(post);
                         const isPub = Boolean(publishingPostIds[post.id]);
-                        const hasFailure = post.status === 'FAILED' || Boolean(post.platformPublishResults?.some((r) => r.status === 'FAILED'));
+                        const hasFailure = post.status === 'FAILED' || post.status === 'PARTIAL' || Boolean(post.platformPublishResults?.some((r) => r.status === 'FAILED'));
                         return hasFailure ? (
                           <button
                             type="button"
                             className="btn btn-sm btn-primary"
                             style={{ background: '#DC2626', borderColor: '#DC2626' }}
                             disabled={!elig.eligible || isPub}
-                            onClick={() => handlePublishNow(post, { retryFailedOnly: true })}
+                            onClick={() => {
+                              const hasAmbiguous = Boolean(post.platformPublishResults?.some(
+                                (r) => r.status === 'FAILED' && (r.errorCode === 'OUTCOME_UNKNOWN' || r.errorCode === 'ATTEMPT_AMBIGUOUS')
+                              ));
+                              if (hasAmbiguous && !window.confirm('Meta did not confirm whether this post was already published. Please check your Facebook Page first to avoid a duplicate post. Continue with manual retry?')) {
+                                return;
+                              }
+                              handlePublishNow(post, { retryFailedOnly: true });
+                            }}
                             title={elig.reason || 'Retry publishing failed platform(s)'}
                           >
                             <RefreshCw size={13} className={isPub ? 'animate-spin' : ''} />
@@ -2850,8 +3040,8 @@ export const SocialSchedulerPage: React.FC = () => {
                             type="button"
                             className="btn btn-sm btn-primary"
                             disabled={!elig.eligible || isPub}
-                            onClick={() => handlePublishNow(post)}
-                            title={elig.reason || 'Publish immediately to all selected channels'}
+                            onClick={() => openPublishDialog(post)}
+                            title={elig.reason || 'Choose Facebook Pages / Instagram accounts and publish now'}
                           >
                             <Send size={13} />
                             <span>{isPub ? 'Publishing...' : 'Publish Now'}</span>
@@ -3163,13 +3353,24 @@ export const SocialSchedulerPage: React.FC = () => {
                         </div>
                       </div>
 
-                      <span
-                        className={`badge ${acc.oauthConnected ? 'badge-success' : acc.status === 'CONNECTED' ? 'badge-warning' : 'badge-neutral'}`}
-                        style={{ fontSize: '10px', flexShrink: 0 }}
-                        title={acc.oauthConnected ? 'OAuth connected; API publishing depends on platform permissions' : 'Manual profile entry only — not eligible for API publishing'}
-                      >
-                        {acc.oauthConnected ? 'OAuth Connected' : acc.status === 'CONNECTED' ? 'Manual Entry Only' : 'Not Connected'}
-                      </span>
+                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', flexShrink: 0 }}>
+                        <span
+                          className={`badge ${acc.reconnectRequired ? 'badge-warning' : acc.oauthConnected ? 'badge-success' : acc.status === 'CONNECTED' ? 'badge-warning' : 'badge-neutral'}`}
+                          style={{ fontSize: '10px' }}
+                          title={acc.reconnectRequired ? 'Facebook Pages have not been discovered yet. Reconnect to enable Page publishing.' : acc.oauthConnected ? 'OAuth connected; API publishing depends on platform permissions' : 'Manual profile entry only — not eligible for API publishing'}
+                        >
+                          {acc.reconnectRequired ? 'Reconnect Required' : acc.oauthConnected ? 'OAuth Connected' : acc.status === 'CONNECTED' ? 'Manual Entry Only' : 'Not Connected'}
+                        </span>
+                        {acc.oauthConnected && !acc.reconnectRequired && acc.accountType && (
+                          <span
+                            className={`badge ${acc.publishReady ? 'badge-success' : 'badge-warning'}`}
+                            style={{ fontSize: '10px' }}
+                            title={acc.publishReady ? 'Token, permissions and account type verified' : describeReadiness(acc.readinessReasons) || 'Run a readiness check'}
+                          >
+                            {acc.status === 'NEEDS_REAUTH' ? 'Needs Reauthorization' : acc.publishReady ? 'Publish Ready' : 'Not Publish-Ready'}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     <div style={{ padding: '10px 12px', background: '#FFFFFF', borderRadius: '10px', border: '1px solid #E8ECF5', display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -3200,13 +3401,32 @@ export const SocialSchedulerPage: React.FC = () => {
                         <span style={{ fontSize: '11px', color: '#8C97B0' }}>Added {acc.lastSynced}</span>
                       )}
                       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        {!acc.oauthConnected && (
+                        {(!acc.oauthConnected || acc.reconnectRequired || acc.status === 'NEEDS_REAUTH') && (
                           <button
                             type="button"
                             className="btn btn-sm btn-primary"
                             onClick={() => handleOAuthConnect(acc.platform)}
                           >
-                            <span>Connect OAuth</span>
+                            <span>{acc.oauthConnected ? 'Reconnect' : 'Connect OAuth'}</span>
+                          </button>
+                        )}
+                        {acc.oauthConnected && !acc.reconnectRequired && acc.accountType && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            onClick={() => handleCheckReadiness(acc)}
+                          >
+                            <span>Check Readiness</span>
+                          </button>
+                        )}
+                        {acc.accountType === 'FB_PAGE' && (
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline"
+                            title="Remove the Facebook login and all its Pages"
+                            onClick={() => handleDisconnectFacebookConnection(acc)}
+                          >
+                            <span>Disconnect Facebook</span>
                           </button>
                         )}
                         <button
@@ -3625,8 +3845,8 @@ export const SocialSchedulerPage: React.FC = () => {
                                 {post.platforms.map((plt) => getPlatformLabel(plt as SocialPlatform)).join(', ')}
                               </td>
                               <td style={{ padding: '10px 8px' }}>
-                                <span className={`badge ${post.status === 'PUBLISHED' ? 'badge-success' : post.status === 'FAILED' ? 'badge-danger' : 'badge-neutral'}`} style={{ fontSize: '10px' }}>
-                                  {post.status}
+                                <span className={`badge ${statusBadgeClass(post.status)}`} style={{ fontSize: '10px' }}>
+                                  {statusLabel(post.status)}
                                 </span>
                               </td>
                               <td style={{ padding: '10px 8px', whiteSpace: 'nowrap' }}>{post.createdDate}</td>
@@ -3860,7 +4080,7 @@ export const SocialSchedulerPage: React.FC = () => {
                               <div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                   <span style={{ fontSize: '11px', fontWeight: '800', color: '#6E56CF' }}>{post.scheduledTime}</span>
-                                  <span className="badge badge-neutral" style={{ fontSize: '10px' }}>{post.status}</span>
+                                  <span className="badge badge-neutral" style={{ fontSize: '10px' }}>{statusLabel(post.status, post.platformPublishResults)}</span>
                                   <strong style={{ fontSize: '13px', color: '#111625' }}>{post.title}</strong>
                                 </div>
                                 <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
@@ -3907,7 +4127,7 @@ export const SocialSchedulerPage: React.FC = () => {
                           </td>
                           <td style={{ padding: '10px 8px' }}>{post.platforms.map(getPlatformLabel).join(', ')}</td>
                           <td style={{ padding: '10px 8px' }}>
-                            <span className="badge badge-neutral" style={{ fontSize: '10px' }}>{post.status}</span>
+                            <span className="badge badge-neutral" style={{ fontSize: '10px' }}>{statusLabel(post.status, post.platformPublishResults)}</span>
                           </td>
                           <td style={{ padding: '10px 8px' }}>
                             <span style={{ fontSize: '10px', fontWeight: '700', padding: '3px 8px', borderRadius: '999px', background: apBadge.bg, color: apBadge.color }}>
@@ -4182,7 +4402,7 @@ export const SocialSchedulerPage: React.FC = () => {
                 <thead>
                   <tr style={{ borderBottom: '1px solid #E2E8F0', textAlign: 'left', color: '#64748B', fontSize: '11px', textTransform: 'uppercase' }}>
                     <th style={{ padding: '10px 8px' }}>Member</th>
-                    <th style={{ padding: '10px 8px' }}>Email</th>
+                    {mySocialRole === 'ADMIN' && <th style={{ padding: '10px 8px' }}>Email</th>}
                     <th style={{ padding: '10px 8px' }}>System Role</th>
                     <th style={{ padding: '10px 8px' }}>Social Collaboration Role</th>
                   </tr>
@@ -4191,8 +4411,8 @@ export const SocialSchedulerPage: React.FC = () => {
                   {teamMembers.map((member) => (
                     <tr key={member.id} style={{ borderBottom: '1px solid #F1F5F9' }}>
                       <td style={{ padding: '10px 8px', fontWeight: '600', color: '#111625' }}>{member.name}</td>
-                      <td style={{ padding: '10px 8px', color: '#64748B' }}>{member.email}</td>
-                      <td style={{ padding: '10px 8px' }}><span className="badge badge-neutral" style={{ fontSize: '10px' }}>{member.systemRole}</span></td>
+                      {mySocialRole === 'ADMIN' && <td style={{ padding: '10px 8px', color: '#64748B' }}>{member.email}</td>}
+                      <td style={{ padding: '10px 8px' }}>{member.systemRole ? <span className="badge badge-neutral" style={{ fontSize: '10px' }}>{member.systemRole}</span> : null}</td>
                       <td style={{ padding: '10px 8px' }}>
                         {mySocialRole === 'ADMIN' && member.systemRole !== 'ADMIN' && member.systemRole !== 'SUPER_ADMIN' ? (
                           <select
@@ -5505,8 +5725,8 @@ export const SocialSchedulerPage: React.FC = () => {
             </div>
             <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-                <span className={`badge ${detailPost.status === 'PUBLISHED' ? 'badge-success' : detailPost.status === 'FAILED' ? 'badge-danger' : 'badge-neutral'}`}>
-                  {detailPost.status}
+                <span className={`badge ${statusBadgeClass(detailPost.status)}`}>
+                  {statusLabel(detailPost.status, detailPost.platformPublishResults)}
                 </span>
                 {detailPost.platforms.map((plt) => (
                   <span key={plt} style={{ fontSize: '11px', fontWeight: '700', color: getPlatformBadgeColor(plt), background: '#FAFBFD', border: `1px solid ${getPlatformBadgeColor(plt)}30`, padding: '2px 8px', borderRadius: '6px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -5719,6 +5939,83 @@ export const SocialSchedulerPage: React.FC = () => {
       )}
 
       {/* Delete Post Confirmation Modal */}
+      {publishDialogPost && (() => {
+        const candidates = getPublishCandidates(publishDialogPost);
+        const usable = candidates.filter((c) => !c.blocked);
+        const media = Boolean(publishDialogPost.hasMedia || publishDialogPost.attachmentId);
+        return (
+          <div className="dashboard-modal-backdrop" onClick={() => setPublishDialogPost(null)}>
+            <div className="dashboard-modal-container" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '520px' }}>
+              <div className="panel-header" style={{ padding: '16px 20px', borderBottom: '1px solid #E8ECF5', margin: 0 }}>
+                <div className="panel-title" style={{ fontSize: '15px', fontWeight: '800' }}>
+                  <Send size={18} color="#6E56CF" />
+                  <span>Publish &ldquo;{publishDialogPost.title}&rdquo;</span>
+                </div>
+                <button type="button" className="btn-ghost" onClick={() => setPublishDialogPost(null)} aria-label="Close publish dialog">
+                  <X size={16} />
+                </button>
+              </div>
+              <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <p style={{ fontSize: '12.5px', color: '#5F6B85', margin: 0, lineHeight: 1.5 }}>
+                  This publishes immediately through the Meta API to the accounts you select. Only publish-ready Facebook Pages and
+                  Instagram Business/Creator accounts can be selected.{media ? ' Instagram needs a JPEG image or MP4/MOV video.' : ' Instagram requires an image or video.'}
+                </p>
+                {candidates.length === 0 && (
+                  <div role="alert" style={{ fontSize: '12.5px', color: '#B45309', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: '10px', padding: '10px 12px' }}>
+                    No connected Facebook Page or Instagram account matches this post. Connect one on the Channels tab first.
+                  </div>
+                )}
+                {candidates.map(({ account, blocked }) => (
+                  <label
+                    key={account.id}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '10px', padding: '10px 12px', borderRadius: '10px',
+                      border: '1px solid #E8ECF5', background: blocked ? '#F8FAFC' : '#FFFFFF', opacity: blocked ? 0.7 : 1,
+                      cursor: blocked ? 'not-allowed' : 'pointer'
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      disabled={Boolean(blocked)}
+                      checked={publishSelection.includes(account.id)}
+                      onChange={(e) =>
+                        setPublishSelection((prev) => (e.target.checked ? [...prev, account.id] : prev.filter((id) => id !== account.id)))
+                      }
+                    />
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: 'block', fontSize: '13px', fontWeight: 700, color: '#111625' }}>{account.name}</span>
+                      <span style={{ fontSize: '11px', color: '#64748B' }}>
+                        {account.platformName}{account.accountType === 'FB_PAGE' ? ' Page' : ''}
+                      </span>
+                    </span>
+                    {blocked && <span className="badge badge-warning" style={{ fontSize: '10px' }} title={blocked}>{blocked}</span>}
+                  </label>
+                ))}
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                  <button type="button" className="btn btn-sm btn-outline" onClick={() => setPublishDialogPost(null)}>
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-primary"
+                    disabled={publishSelection.length === 0 || usable.length === 0}
+                    onClick={async () => {
+                      const target = publishDialogPost;
+                      const ids = publishSelection;
+                      setPublishDialogPost(null);
+                      await handlePublishNow(target, { accountIds: ids });
+                    }}
+                  >
+                    <Send size={13} />
+                    <span>Publish to {publishSelection.length} account{publishSelection.length === 1 ? '' : 's'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {deleteConfirmPost && (
         <div className="dashboard-modal-backdrop" onClick={() => setDeleteConfirmPost(null)}>
           <div className="dashboard-modal-container" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '420px' }}>

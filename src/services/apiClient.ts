@@ -20,6 +20,33 @@ import type {
 
 export const AUTH_TOKEN_KEY = 'zunme_auth_token';
 
+export interface SocialPublishResult {
+  publicationId: string;
+  accountId: string | null;
+  accountName: string | null;
+  platform: string;
+  status: 'PENDING' | 'PUBLISHING' | 'PROCESSING' | 'PUBLISHED' | 'FAILED';
+  externalPostId: string | null;
+  externalPostUrl: string | null;
+  error: string | null;
+  errorCode: string | null;
+  retryable: boolean;
+  attemptCount: number;
+  nextRetryAt?: string | null;
+  triggerSource?: string | null;
+  publishedAt: string | null;
+}
+
+export interface SocialPublishResponse {
+  success: boolean;
+  error?: string;
+  code?: string;
+  post?: { id: string; status: string | null };
+  results?: SocialPublishResult[];
+  allPublished?: boolean;
+  inProgress?: boolean;
+}
+
 export interface AttachmentItem {
   id: string;
   conversation_id: string;
@@ -1700,6 +1727,21 @@ export class ApiClient {
     return this.request(`/social/accounts/${encodeURIComponent(id)}`, { method: 'DELETE' });
   }
 
+  /** Disconnects the whole Facebook connection behind a Page (revokes the grant and removes all its Pages). */
+  public async disconnectSocialConnection(id: string): Promise<{ success: boolean; id: string }> {
+    return this.request(`/social/accounts/${encodeURIComponent(id)}/connection`, { method: 'DELETE' });
+  }
+
+  /** Re-checks token validity, permissions and account type for a Facebook Page or Instagram account. */
+  public async checkSocialAccountReadiness(id: string): Promise<{
+    success: boolean;
+    readiness?: { ready: boolean; reasons: string[]; checkedAt: string };
+    account?: Record<string, unknown>;
+    error?: string;
+  }> {
+    return this.request(`/social/accounts/${encodeURIComponent(id)}/check-readiness`, { method: 'POST' });
+  }
+
   public async getSocialPosts(): Promise<{ success: boolean; posts: Array<Record<string, unknown>> }> {
     return this.request('/social/posts', { method: 'GET' });
   }
@@ -1757,26 +1799,26 @@ export class ApiClient {
   public async publishSocialPost(
     id: string,
     options?: {
+      /** Selected publish-ready Facebook Page / Instagram account ids. Omit with retryFailedOnly to retry failed ones. */
+      accountIds?: string[];
       targetAccountIds?: Record<string, string>;
       platforms?: string[];
       retryFailedOnly?: boolean;
     }
-  ): Promise<{
-    success: boolean;
-    post?: Record<string, unknown>;
-    results?: Array<{
-      platform: string;
-      status: 'PUBLISHED' | 'FAILED';
-      externalPostId?: string | null;
-      externalPostUrl?: string | null;
-      error?: string | null;
-    }>;
-    error?: string;
-  }> {
+  ): Promise<SocialPublishResponse> {
     return this.request(`/social/posts/${encodeURIComponent(id)}/publish`, {
       method: 'POST',
       body: JSON.stringify(options || {})
     });
+  }
+
+  /** Advances Instagram media that Meta was still processing, and returns the current per-account results. */
+  public async refreshSocialPostPublications(id: string): Promise<SocialPublishResponse> {
+    return this.request(`/social/posts/${encodeURIComponent(id)}/publications/refresh`, { method: 'POST' });
+  }
+
+  public async getSocialPostPublications(id: string): Promise<SocialPublishResponse & { schemaReady?: boolean }> {
+    return this.request(`/social/posts/${encodeURIComponent(id)}/publications`, { method: 'GET' });
   }
 
   public async getSocialAnalytics(params?: {
