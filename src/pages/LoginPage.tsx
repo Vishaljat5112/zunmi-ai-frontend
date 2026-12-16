@@ -268,9 +268,17 @@ export const LoginPage: React.FC = () => {
               </div>
 
               <div className="energy-form-group">
-                <label className="energy-label" htmlFor="business-password">
-                  Password
-                </label>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                  <label className="energy-label" htmlFor="business-password">
+                    Password
+                  </label>
+                  <NavLink
+                    to="/forgot-password"
+                    style={{ fontSize: '0.75rem', fontWeight: 600, color: '#6E56CF', textDecoration: 'none' }}
+                  >
+                    Forgot password?
+                  </NavLink>
+                </div>
                 <div className="energy-input-wrap">
                   <span className="energy-input-icon">🔒</span>
                   <input

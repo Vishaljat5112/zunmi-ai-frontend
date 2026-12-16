@@ -47,6 +47,22 @@ if (typeof globalThis.ResizeObserver === 'undefined') {
   };
 }
 
+if (typeof URL.createObjectURL !== 'function') {
+  Object.defineProperty(URL, 'createObjectURL', {
+    configurable: true,
+    writable: true,
+    value: vi.fn(() => 'blob:http://localhost/mock-object-url')
+  });
+}
+
+if (typeof URL.revokeObjectURL !== 'function') {
+  Object.defineProperty(URL, 'revokeObjectURL', {
+    configurable: true,
+    writable: true,
+    value: vi.fn()
+  });
+}
+
 afterEach(() => {
   cleanup();
   localStorage.clear();

@@ -50,6 +50,42 @@ export interface MerchantProduct {
   createdAt: string;
 }
 
+const VALID_MERCHANT_CATEGORIES: MerchantProduct['category'][] = [
+  'AI Content',
+  'Animation',
+  'Cartoon',
+  'Images / Photos',
+  'Videos / AI Videos',
+  'AI Builder',
+  'General Goods'
+];
+
+const DEFAULT_MERCHANT_IMAGE =
+  'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=300&q=80';
+
+const mapApiMerchantProduct = (raw: Record<string, unknown>): MerchantProduct => {
+  const rawCategory = String(raw.category || 'AI Content') as MerchantProduct['category'];
+  const category = VALID_MERCHANT_CATEGORIES.includes(rawCategory) ? rawCategory : 'AI Content';
+  const rawStatus = String(raw.status || 'ACTIVE_ORGANIC').toUpperCase();
+  const status: MerchantProduct['status'] =
+    rawStatus === 'ACTIVE_BOOSTED' || rawStatus === 'DRAFT' ? rawStatus : 'ACTIVE_ORGANIC';
+  const rawDate = String(raw.createdAt || raw.created_at || new Date().toISOString());
+  return {
+    id: String(raw.id),
+    sku: String(raw.sku || ''),
+    title: String(raw.title || ''),
+    category,
+    price: Number(raw.price ?? 0),
+    inventory: Number(raw.inventory ?? 0),
+    status,
+    views: Number(raw.views ?? 0),
+    sales: Number(raw.sales ?? 0),
+    imageUrl: String(raw.imageUrl || raw.image_url || DEFAULT_MERCHANT_IMAGE),
+    description: String(raw.description || ''),
+    createdAt: rawDate.includes('T') ? rawDate.split('T')[0] : rawDate
+  };
+};
+
 export const MerchantZonePage: React.FC = () => {
   const { showToast } = useApp();
   const navigate = useNavigate();
@@ -72,6 +108,11 @@ export const MerchantZonePage: React.FC = () => {
   }, [section]);
 
   const [products, setProducts] = useState<MerchantProduct[]>([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
+  const [isSavingProduct, setIsSavingProduct] = useState(false);
+  const [togglingBoostId, setTogglingBoostId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingProductId, setDeletingProductId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<string>('All');
   const [filterStatus, setFilterStatus] = useState<string>('All');
@@ -118,17 +159,86 @@ export const MerchantZonePage: React.FC = () => {
   const [shopifySyncing, setShopifySyncing] = useState<boolean>(false);
   const [merchantProfile, setMerchantProfile] = useState<Record<string, unknown> | null>(null);
   const [merchantTransactions, setMerchantTransactions] = useState<Array<Record<string, unknown>>>([]);
+  const [profileStoreName, setProfileStoreName] = useState('');
+  const [profilePayoutAccount, setProfilePayoutAccount] = useState('');
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   useEffect(() => {
-    apiClient.getMerchantProfile()
-      .then((r) => setMerchantProfile(r.profile || null))
-      .catch((err: unknown) => {
-        showToast(err instanceof Error ? err.message : 'Failed to load merchant profile.', 'error');
-      });
-    apiClient.getMerchantTransactions()
-      .then((r) => setMerchantTransactions(r.transactions || []))
-      .catch(() => {});
+    let active = true;
+    setIsLoadingProducts(true);
+
+    Promise.allSettled([
+      apiClient.getMerchantProfile(),
+      apiClient.getMerchantTransactions(),
+      apiClient.getMerchantProducts()
+    ]).then(([profileRes, txRes, productsRes]) => {
+      if (!active) return;
+
+      if (profileRes.status === 'fulfilled') {
+        const prof = profileRes.value.profile || null;
+        setMerchantProfile(prof);
+        setProfileStoreName(String(prof?.storeName || ''));
+        setProfilePayoutAccount(String(prof?.payoutAccount || ''));
+      } else {
+        showToast(
+          profileRes.reason instanceof Error ? profileRes.reason.message : 'Failed to load merchant profile.',
+          'error'
+        );
+      }
+
+      if (txRes.status === 'fulfilled') {
+        setMerchantTransactions(txRes.value.transactions || []);
+      }
+
+      if (productsRes.status === 'fulfilled') {
+        setProducts((productsRes.value.products || []).map(mapApiMerchantProduct));
+      } else {
+        showToast(
+          productsRes.reason instanceof Error ? productsRes.reason.message : 'Failed to load merchant products.',
+          'error'
+        );
+      }
+
+      setIsLoadingProducts(false);
+    });
+
+    return () => {
+      active = false;
+    };
   }, [showToast]);
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedStore = profileStoreName.trim();
+    const trimmedPayout = profilePayoutAccount.trim();
+    if (!trimmedStore) {
+      showToast('Store name is required.', 'error');
+      return;
+    }
+    if (!trimmedPayout) {
+      showToast('Payout account label is required.', 'error');
+      return;
+    }
+
+    setIsSavingProfile(true);
+    try {
+      const res = await apiClient.updateMerchantProfile({
+        storeName: trimmedStore,
+        payoutAccount: trimmedPayout
+      });
+      setMerchantProfile((prev) => ({
+        ...(prev || {}),
+        ...(res.profile || {}),
+        storeName: String(res.profile?.storeName || trimmedStore),
+        payoutAccount: String(res.profile?.payoutAccount || trimmedPayout)
+      }));
+      showToast('Merchant store profile saved to database.', 'success');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to update merchant profile.', 'error');
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
   const [shopifyAutoSync, setShopifyAutoSync] = useState<boolean>(false);
   const [shopifyLastSyncTime, setShopifyLastSyncTime] = useState<string>('Never');
   const [shopifyProductsCount, setShopifyProductsCount] = useState<number>(0);
@@ -172,66 +282,78 @@ export const MerchantZonePage: React.FC = () => {
     setIsModalOpen(true);
   };
 
-  const handleSaveProduct = (e: React.FormEvent) => {
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formTitle.trim()) {
       showToast('Please provide a valid product title.', 'error');
       return;
     }
 
-    if (editingProduct) {
-      setProducts(prev => prev.map(p => p.id === editingProduct.id ? {
-        ...p,
-        sku: formSku,
-        title: formTitle,
-        category: formCategory,
-        price: Number(formPrice),
-        inventory: Number(formInventory),
-        status: formStatus,
-        description: formDescription,
-        imageUrl: formImageUrl || p.imageUrl
-      } : p));
-      showToast(`Product "${formTitle}" updated successfully.`, 'success');
-    } else {
-      const newProd: MerchantProduct = {
-        id: `prod-${Date.now()}`,
-        sku: formSku || `SKU-${Date.now().toString().slice(-4)}`,
-        title: formTitle,
-        category: formCategory,
-        price: Number(formPrice),
-        inventory: Number(formInventory),
-        status: formStatus,
-        views: 0,
-        sales: 0,
-        imageUrl: formImageUrl || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=300&q=80',
-        description: formDescription,
-        createdAt: new Date().toISOString().split('T')[0]
-      };
-      setProducts(prev => [newProd, ...prev]);
-      showToast(`Product "${formTitle}" added to merchant inventory.`, 'success');
-    }
-    setIsModalOpen(false);
-  };
+    const payload = {
+      sku: formSku.trim() || undefined,
+      title: formTitle.trim(),
+      category: formCategory,
+      price: Number(formPrice),
+      inventory: Math.max(0, Math.floor(Number(formInventory) || 0)),
+      status: formStatus,
+      description: formDescription.trim(),
+      imageUrl: formImageUrl.trim() || DEFAULT_MERCHANT_IMAGE
+    };
 
-  const handleDeleteProduct = (id: string) => {
-    setProducts(prev => prev.filter(p => p.id !== id));
-    showToast('Product listing removed from catalog.', 'info');
-  };
-
-  const handleToggleBoost = (id: string) => {
-    setProducts(prev => prev.map(p => {
-      if (p.id === id) {
-        const nextStatus = p.status === 'ACTIVE_BOOSTED' ? 'ACTIVE_ORGANIC' : 'ACTIVE_BOOSTED';
-        showToast(
-          nextStatus === 'ACTIVE_BOOSTED'
-            ? `Shopping ad boost enabled for ${p.title}.`
-            : `Listing reverted to standard organic distribution.`,
-          'success'
-        );
-        return { ...p, status: nextStatus };
+    setIsSavingProduct(true);
+    try {
+      if (editingProduct) {
+        const res = await apiClient.updateMerchantProduct(editingProduct.id, payload);
+        const updated = mapApiMerchantProduct(res.product);
+        setProducts((prev) => prev.map((p) => (p.id === editingProduct.id ? updated : p)));
+        showToast(`Product "${updated.title}" updated in database.`, 'success');
+      } else {
+        const res = await apiClient.createMerchantProduct(payload);
+        const created = mapApiMerchantProduct(res.product);
+        setProducts((prev) => [created, ...prev]);
+        showToast(`Product "${created.title}" saved to merchant catalog.`, 'success');
       }
-      return p;
-    }));
+      setIsModalOpen(false);
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to save product listing.', 'error');
+    } finally {
+      setIsSavingProduct(false);
+    }
+  };
+
+  const handleDeleteProduct = async (id: string) => {
+    setDeletingProductId(id);
+    try {
+      await apiClient.deleteMerchantProduct(id);
+      setProducts((prev) => prev.filter((p) => p.id !== id));
+      setConfirmDeleteId(null);
+      showToast('Product listing removed from catalog.', 'info');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to delete product listing.', 'error');
+    } finally {
+      setDeletingProductId(null);
+    }
+  };
+
+  const handleToggleBoost = async (product: MerchantProduct) => {
+    const nextStatus: MerchantProduct['status'] =
+      product.status === 'ACTIVE_BOOSTED' ? 'ACTIVE_ORGANIC' : 'ACTIVE_BOOSTED';
+    setTogglingBoostId(product.id);
+    try {
+      const res = await apiClient.updateMerchantProduct(product.id, { status: nextStatus });
+      const updated = mapApiMerchantProduct(res.product);
+      setProducts((prev) => prev.map((p) => (p.id === product.id ? updated : p)));
+      showToast(
+        updated.status === 'ACTIVE_BOOSTED'
+          ? `Shopping ad boost enabled for ${updated.title}.`
+          : `Listing reverted to standard organic distribution.`,
+        'success'
+      );
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Failed to update listing visibility.', 'error');
+    } finally {
+      setTogglingBoostId(null);
+    }
   };
 
   const handleSelectFeedFile = () => {
@@ -387,7 +509,7 @@ export const MerchantZonePage: React.FC = () => {
               </div>
               <div className="merchant-kpi-subtext" style={{ color: '#0284C7' }}>
                 <TrendingUp size={13} />
-                <span>+24.8% organic growth</span>
+                <span>Across {products.length} catalog listings</span>
               </div>
             </div>
 
@@ -407,6 +529,62 @@ export const MerchantZonePage: React.FC = () => {
                 </span>
               </div>
             </div>
+          </div>
+
+          {/* Merchant Store Profile & Payout Settings */}
+          <div className="glass-panel">
+            <div className="panel-header" style={{ marginBottom: '12px' }}>
+              <div className="panel-title">
+                <Store size={18} color="var(--color-primary)" />
+                Merchant Store Profile &amp; Payout Account
+              </div>
+              <span className="badge badge-success">
+                {String(merchantProfile?.status || 'ACTIVE')}
+              </span>
+            </div>
+            <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div className="merchant-form-grid">
+                <div>
+                  <label htmlFor="merchant-store-name" style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px' }}>
+                    Store Name
+                  </label>
+                  <input
+                    id="merchant-store-name"
+                    type="text"
+                    className="input-field"
+                    placeholder="e.g. Zunme Merchant Store"
+                    value={profileStoreName}
+                    onChange={(e) => setProfileStoreName(e.target.value)}
+                    maxLength={128}
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="merchant-payout-account" style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px' }}>
+                    Payout Account Label (Manual Settlement Reference)
+                  </label>
+                  <input
+                    id="merchant-payout-account"
+                    type="text"
+                    className="input-field"
+                    placeholder="e.g. Direct ACH / Bank ending 4242"
+                    value={profilePayoutAccount}
+                    onChange={(e) => setProfilePayoutAccount(e.target.value)}
+                    maxLength={128}
+                    required
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+                <span style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                  Changes persist to MariaDB. Live Stripe Connect payout transfers are not automated in this environment.
+                </span>
+                <button type="submit" className="btn btn-primary btn-sm" disabled={isSavingProfile}>
+                  <Check size={14} />
+                  <span>{isSavingProfile ? 'Saving Profile...' : 'Save Store Profile'}</span>
+                </button>
+              </div>
+            </form>
           </div>
 
           {/* Quick Actions & Educational Callout */}
@@ -510,7 +688,13 @@ export const MerchantZonePage: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {filteredProducts.length === 0 ? (
+                {isLoadingProducts ? (
+                  <tr>
+                    <td colSpan={7} style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--color-text-muted)' }}>
+                      Loading product listings...
+                    </td>
+                  </tr>
+                ) : filteredProducts.length === 0 ? (
                   <tr>
                     <td colSpan={7} style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--color-text-muted)' }}>
                       No product listings match your criteria.
@@ -531,7 +715,7 @@ export const MerchantZonePage: React.FC = () => {
                               {p.title}
                             </strong>
                             <span style={{ fontSize: '11px', color: 'var(--color-text-muted)' }}>
-                              Added: {p.createdAt}
+                              Added: {p.createdAt} • Stock: {p.inventory}
                             </span>
                           </div>
                         </div>
@@ -569,36 +753,62 @@ export const MerchantZonePage: React.FC = () => {
                         </div>
                       </td>
                       <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', gap: '6px' }}>
-                          <button
-                            type="button"
-                            className={`btn btn-sm ${p.status === 'ACTIVE_BOOSTED' ? 'btn-primary' : 'btn-outline'}`}
-                            onClick={() => handleToggleBoost(p.id)}
-                            title={p.status === 'ACTIVE_BOOSTED' ? 'Remove Ad Boost' : 'Boost with Shopping Ad'}
-                            style={{ padding: '6px 10px', fontSize: '12px' }}
-                          >
-                            <Megaphone size={13} />
-                            <span>{p.status === 'ACTIVE_BOOSTED' ? 'Boosted' : 'Boost'}</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-ghost"
-                            onClick={() => handleOpenEditModal(p)}
-                            title="Edit Product"
-                            style={{ padding: '6px' }}
-                          >
-                            <Edit3 size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-ghost"
-                            onClick={() => handleDeleteProduct(p.id)}
-                            title="Delete"
-                            style={{ padding: '6px', color: '#E11D48' }}
-                          >
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
+                        {confirmDeleteId === p.id ? (
+                          <div style={{ display: 'inline-flex', gap: '6px' }}>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-danger"
+                              disabled={deletingProductId === p.id}
+                              onClick={() => handleDeleteProduct(p.id)}
+                              style={{ padding: '5px 9px', fontSize: '11px' }}
+                            >
+                              {deletingProductId === p.id ? 'Deleting...' : 'Confirm Delete'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline"
+                              disabled={deletingProductId === p.id}
+                              onClick={() => setConfirmDeleteId(null)}
+                              style={{ padding: '5px 9px', fontSize: '11px' }}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div style={{ display: 'inline-flex', gap: '6px' }}>
+                            <button
+                              type="button"
+                              className={`btn btn-sm ${p.status === 'ACTIVE_BOOSTED' ? 'btn-primary' : 'btn-outline'}`}
+                              onClick={() => handleToggleBoost(p)}
+                              disabled={togglingBoostId === p.id}
+                              title={p.status === 'ACTIVE_BOOSTED' ? 'Remove Ad Boost' : 'Boost with Shopping Ad'}
+                              style={{ padding: '6px 10px', fontSize: '12px' }}
+                            >
+                              <Megaphone size={13} />
+                              <span>{togglingBoostId === p.id ? 'Saving...' : p.status === 'ACTIVE_BOOSTED' ? 'Boosted' : 'Boost'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-ghost"
+                              onClick={() => handleOpenEditModal(p)}
+                              title="Edit Product"
+                              aria-label={`Edit ${p.title}`}
+                              style={{ padding: '6px' }}
+                            >
+                              <Edit3 size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-ghost"
+                              onClick={() => setConfirmDeleteId(p.id)}
+                              title="Delete"
+                              aria-label={`Delete ${p.title}`}
+                              style={{ padding: '6px', color: '#E11D48' }}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))
@@ -1334,19 +1544,37 @@ export const MerchantZonePage: React.FC = () => {
                 </div>
               </div>
 
-              <div>
-                <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px' }}>
-                  Listing Distribution Mode
-                </label>
-                <select
-                  className="input-field"
-                  value={formStatus}
-                  onChange={(e) => setFormStatus(e.target.value as any)}
-                >
-                  <option value="ACTIVE_ORGANIC">Organic Free (Standard Store Index)</option>
-                  <option value="ACTIVE_BOOSTED">Boosted (Shopping Ads + Priority Search)</option>
-                  <option value="DRAFT">Draft (Unpublished)</option>
-                </select>
+              <div className="merchant-form-grid">
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px' }}>
+                    Listing Distribution Mode
+                  </label>
+                  <select
+                    className="input-field"
+                    value={formStatus}
+                    onChange={(e) => setFormStatus(e.target.value as MerchantProduct['status'])}
+                  >
+                    <option value="ACTIVE_ORGANIC">Organic Free (Standard Store Index)</option>
+                    <option value="ACTIVE_BOOSTED">Boosted (Shopping Ads + Priority Search)</option>
+                    <option value="DRAFT">Draft (Unpublished)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="merchant-product-inventory" style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px' }}>
+                    Stock Inventory
+                  </label>
+                  <input
+                    id="merchant-product-inventory"
+                    type="number"
+                    min="0"
+                    step="1"
+                    className="input-field"
+                    value={formInventory}
+                    onChange={(e) => setFormInventory(Number(e.target.value))}
+                    required
+                  />
+                </div>
               </div>
 
               <div>
@@ -1383,9 +1611,9 @@ export const MerchantZonePage: React.FC = () => {
                 >
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-primary">
+                <button type="submit" className="btn btn-primary" disabled={isSavingProduct}>
                   <Check size={15} />
-                  <span>{editingProduct ? 'Save Changes' : 'Create Listing'}</span>
+                  <span>{isSavingProduct ? 'Saving...' : editingProduct ? 'Save Changes' : 'Create Listing'}</span>
                 </button>
               </div>
             </form>

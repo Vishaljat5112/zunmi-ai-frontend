@@ -675,6 +675,30 @@ export class ApiClient {
     });
   }
 
+  public async requestPasswordReset(email: string): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email: email.trim() })
+    });
+  }
+
+  public async verifyPasswordResetToken(token: string): Promise<{ success: boolean; valid: boolean }> {
+    return this.request<{ success: boolean; valid: boolean }>(
+      `/auth/reset-password/verify?token=${encodeURIComponent(token)}`,
+      { method: 'GET' }
+    );
+  }
+
+  public async confirmPasswordReset(
+    token: string,
+    newPassword: string
+  ): Promise<{ success: boolean; message: string }> {
+    return this.request<{ success: boolean; message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ token, newPassword })
+    });
+  }
+
   public logout(): void {
     this.removeToken();
   }
@@ -2255,7 +2279,7 @@ export class ApiClient {
   public async updateMerchantProfile(data: {
     storeName?: string;
     payoutAccount?: string;
-  }): Promise<{ success: boolean; message?: string }> {
+  }): Promise<{ success: boolean; message?: string; profile?: Record<string, unknown> }> {
     return this.request('/merchant/profile', {
       method: 'PATCH',
       body: JSON.stringify(data)
@@ -2264,6 +2288,60 @@ export class ApiClient {
 
   public async getMerchantTransactions(): Promise<{ success: boolean; transactions: Array<Record<string, unknown>> }> {
     return this.request('/merchant/transactions', { method: 'GET' });
+  }
+
+  public async getMerchantProducts(params?: {
+    search?: string;
+    category?: string;
+    status?: string;
+  }): Promise<{ success: boolean; products: Array<Record<string, unknown>> }> {
+    const query = new URLSearchParams();
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    if (params?.category && params.category !== 'All') query.set('category', params.category);
+    if (params?.status && params.status !== 'All') query.set('status', params.status);
+    const qs = query.toString();
+    return this.request(`/merchant/products${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  }
+
+  public async createMerchantProduct(data: {
+    sku?: string;
+    title: string;
+    category?: string;
+    price: number;
+    inventory?: number;
+    status?: 'ACTIVE_ORGANIC' | 'ACTIVE_BOOSTED' | 'DRAFT';
+    imageUrl?: string;
+    description?: string;
+  }): Promise<{ success: boolean; product: Record<string, unknown> }> {
+    return this.request('/merchant/products', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  public async updateMerchantProduct(
+    id: string,
+    data: {
+      sku?: string;
+      title?: string;
+      category?: string;
+      price?: number;
+      inventory?: number;
+      status?: 'ACTIVE_ORGANIC' | 'ACTIVE_BOOSTED' | 'DRAFT';
+      imageUrl?: string;
+      description?: string;
+    }
+  ): Promise<{ success: boolean; product: Record<string, unknown> }> {
+    return this.request(`/merchant/products/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
+  }
+
+  public async deleteMerchantProduct(id: string): Promise<{ success: boolean; id: string; message?: string }> {
+    return this.request(`/merchant/products/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
   }
 
   // --- zBox Mail Endpoints ---
@@ -2514,8 +2592,123 @@ export class ApiClient {
     return this.request('/admin/seo/overview', { method: 'GET' });
   }
 
+  public async getAdminSeoProjects(): Promise<{
+    success: boolean;
+    projects: Array<{
+      id: string;
+      userId?: string;
+      name: string;
+      domain: string;
+      targetCountry: string;
+      keywordCount: number;
+      createdAt?: string;
+    }>;
+  }> {
+    return this.request('/admin/seo/projects', { method: 'GET' });
+  }
+
+  public async createAdminSeoProject(data: {
+    name: string;
+    domain: string;
+    targetCountry?: string;
+  }): Promise<{
+    success: boolean;
+    project: {
+      id: string;
+      userId?: string;
+      name: string;
+      domain: string;
+      targetCountry: string;
+      keywordCount: number;
+      createdAt?: string;
+    };
+  }> {
+    return this.request('/admin/seo/projects', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  public async updateAdminSeoProject(
+    id: string,
+    data: { name?: string; domain?: string; targetCountry?: string }
+  ): Promise<{
+    success: boolean;
+    project: {
+      id: string;
+      name: string;
+      domain: string;
+      targetCountry: string;
+    };
+  }> {
+    return this.request(`/admin/seo/projects/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
+  }
+
+  public async deleteAdminSeoProject(id: string): Promise<{ success: boolean; id: string }> {
+    return this.request(`/admin/seo/projects/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  }
+
+  public async createAdminSeoKeyword(data: {
+    keyword: string;
+    projectId?: string;
+    searchVolume?: string;
+    difficulty?: string;
+    difficultyScore?: number;
+    cpc?: string;
+    intent?: string;
+    status?: string;
+  }): Promise<{ success: boolean; keyword: Record<string, unknown> }> {
+    return this.request('/admin/seo/keywords', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
+  }
+
+  public async updateAdminSeoKeyword(
+    id: string,
+    data: {
+      keyword?: string;
+      projectId?: string;
+      searchVolume?: string;
+      difficulty?: string;
+      difficultyScore?: number;
+      cpc?: string;
+      intent?: string;
+      status?: string;
+    }
+  ): Promise<{ success: boolean; keyword: Record<string, unknown> }> {
+    return this.request(`/admin/seo/keywords/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data)
+    });
+  }
+
+  public async deleteAdminSeoKeyword(id: string): Promise<{ success: boolean; id: string }> {
+    return this.request(`/admin/seo/keywords/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  }
+
   public async getAdminUsers(): Promise<{ success: boolean; users: Array<Record<string, unknown>> }> {
     return this.request('/admin/users', { method: 'GET' });
+  }
+
+  public async createAdminUser(data: {
+    name: string;
+    email: string;
+    password: string;
+    role: 'USER' | 'ADMIN' | 'SUPER_ADMIN';
+    planId?: string;
+  }): Promise<{ success: boolean; message?: string; user: Record<string, unknown> }> {
+    return this.request('/admin/users', {
+      method: 'POST',
+      body: JSON.stringify(data)
+    });
   }
 
   public async updateAdminUser(
@@ -2713,6 +2906,97 @@ export class ApiClient {
     return this.request(`/admin/creator/submissions/${encodeURIComponent(id)}/review`, {
       method: 'PATCH',
       body: JSON.stringify({ status, feedback })
+    });
+  }
+
+  public async getAdminCreatorProfiles(params?: {
+    verified?: 'all' | 'true' | 'false';
+    search?: string;
+  }): Promise<{
+    success: boolean;
+    profiles: Array<{
+      id: string;
+      user_id: string;
+      display_name: string;
+      bio?: string;
+      tier_level: string;
+      is_verified: boolean;
+      total_earnings: number;
+      pending_balance: number;
+      followers_count: number;
+      created_at?: string;
+      user_name?: string | null;
+      user_email?: string | null;
+      total_submissions?: number;
+      approved_submissions?: number;
+    }>;
+  }> {
+    const query = new URLSearchParams();
+    if (params?.verified && params.verified !== 'all') query.set('verified', params.verified);
+    if (params?.search?.trim()) query.set('search', params.search.trim());
+    const qs = query.toString();
+    return this.request(`/admin/creator/profiles${qs ? `?${qs}` : ''}`, { method: 'GET' });
+  }
+
+  public async verifyAdminCreatorProfile(
+    id: string,
+    isVerified: boolean
+  ): Promise<{
+    success: boolean;
+    profile: {
+      id: string;
+      user_id: string;
+      display_name: string;
+      is_verified: boolean;
+    };
+    message?: string;
+  }> {
+    return this.request(`/admin/creator/profiles/${encodeURIComponent(id)}/verify`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isVerified })
+    });
+  }
+
+  public async getAdminCreatorPayouts(status?: string): Promise<{
+    success: boolean;
+    payouts: Array<{
+      id: string;
+      creator_id: string;
+      amount: number;
+      status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAID' | string;
+      payout_method: string;
+      requested_at?: string;
+      processed_at?: string | null;
+      display_name?: string | null;
+      is_verified?: boolean;
+      creator_name?: string | null;
+      creator_email?: string | null;
+    }>;
+  }> {
+    const qs = status && status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
+    return this.request(`/admin/creator/payouts${qs}`, { method: 'GET' });
+  }
+
+  public async updateAdminCreatorPayoutStatus(
+    id: string,
+    status: 'APPROVED' | 'REJECTED',
+    note?: string
+  ): Promise<{
+    success: boolean;
+    payout: {
+      id: string;
+      creator_id: string;
+      amount: number;
+      status: 'APPROVED' | 'REJECTED';
+      payout_method: string;
+      requested_at?: string;
+      processed_at?: string | null;
+    };
+    message?: string;
+  }> {
+    return this.request(`/admin/creator/payouts/${encodeURIComponent(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, ...(note ? { note } : {}) })
     });
   }
 

@@ -13,7 +13,10 @@ import {
   AlertCircle,
   CreditCard,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  UserPlus,
+  EyeOff,
+  KeyRound
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { apiClient } from '../../services/apiClient';
@@ -37,6 +40,17 @@ export const SuperAdminUsersPage: React.FC = () => {
   const [updatingRoleUserId, setUpdatingRoleUserId] = useState<string | null>(null);
   const [updatingPlanUserId, setUpdatingPlanUserId] = useState<string | null>(null);
   const [updatingStatusUserId, setUpdatingStatusUserId] = useState<string | null>(null);
+
+  // Super Admin Direct Create User modal state
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [createName, setCreateName] = useState('');
+  const [createEmail, setCreateEmail] = useState('');
+  const [createPassword, setCreatePassword] = useState('');
+  const [showCreatePassword, setShowCreatePassword] = useState(false);
+  const [createRole, setCreateRole] = useState<UserRole>('USER');
+  const [createPlanId, setCreatePlanId] = useState('');
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [isCreatingUser, setIsCreatingUser] = useState(false);
 
   const loadUsers = useCallback(async () => {
     try {
@@ -207,6 +221,73 @@ export const SuperAdminUsersPage: React.FC = () => {
     setPage(1);
   };
 
+  const openCreateUserModal = () => {
+    setCreateName('');
+    setCreateEmail('');
+    setCreatePassword('');
+    setShowCreatePassword(false);
+    setCreateRole('USER');
+    setCreatePlanId('');
+    setCreateError(null);
+    setIsCreateModalOpen(true);
+  };
+
+  const handleGenerateStrongPassword = () => {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
+    let generated = '';
+    for (let i = 0; i < 12; i += 1) {
+      generated += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    setCreatePassword(generated);
+    setShowCreatePassword(true);
+  };
+
+  const handleCreateUserSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreateError(null);
+
+    const trimmedName = createName.trim();
+    const trimmedEmail = createEmail.trim().toLowerCase();
+
+    if (trimmedName.length < 2) {
+      setCreateError('Full name must be at least 2 characters.');
+      return;
+    }
+    if (!trimmedEmail) {
+      setCreateError('Email address is required.');
+      return;
+    }
+    if (createPassword.length < 6) {
+      setCreateError('Password must be at least 6 characters.');
+      return;
+    }
+
+    setIsCreatingUser(true);
+    try {
+      const res = await apiClient.createAdminUser({
+        name: trimmedName,
+        email: trimmedEmail,
+        password: createPassword,
+        role: createRole,
+        ...(createPlanId ? { planId: createPlanId } : {})
+      });
+      const created = res.user as unknown as AdminUser;
+      setAdminUsers((prev) => [created, ...prev]);
+      if (created.planId) {
+        setSelectedPlanByUser((prev) => ({ ...prev, [created.id]: String(created.planId) }));
+      }
+      setPage(1);
+      setIsCreateModalOpen(false);
+      showToast(res.message || `Created ${created.email} (${created.role})`, 'success');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to create user.';
+      setCreateError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setIsCreatingUser(false);
+    }
+  };
+
   const renderPlanControls = (item: AdminUser, compact = true) => {
     const activePlanValue = selectedPlanByUser[item.id] ?? item.planId ?? '';
     const isValidPlanSelected = Boolean(
@@ -289,10 +370,18 @@ export const SuperAdminUsersPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="dashboard-header-actions">
+        <div className="dashboard-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
           <div className="badge badge-primary">
             {filteredUsers.length} Users Displayed
           </div>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            onClick={openCreateUserModal}
+          >
+            <UserPlus size={14} />
+            <span>Create User</span>
+          </button>
         </div>
       </div>
 
@@ -687,6 +776,193 @@ export const SuperAdminUsersPage: React.FC = () => {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+      {/* Create User Modal (Super Admin Only) */}
+      {isCreateModalOpen && (
+        <div className="modal-overlay" onClick={() => !isCreatingUser && setIsCreateModalOpen(false)}>
+          <div
+            className="modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Create Platform User"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-header">
+              <div className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <UserPlus size={18} color="#6E56CF" />
+                <span>Create New Platform User</span>
+              </div>
+              <button
+                type="button"
+                className="btn-ghost"
+                disabled={isCreatingUser}
+                onClick={() => setIsCreateModalOpen(false)}
+                aria-label="Close create user modal"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {createError && (
+              <div
+                role="alert"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  background: '#FEF2F2',
+                  border: '1px solid #FECACA',
+                  color: '#DC2626',
+                  fontSize: '12.5px',
+                  marginBottom: '12px'
+                }}
+              >
+                <AlertCircle size={15} style={{ flexShrink: 0 }} />
+                <span>{createError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleCreateUserSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <div>
+                <label htmlFor="create-user-name" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#111625', marginBottom: '5px' }}>
+                  Full Name *
+                </label>
+                <input
+                  id="create-user-name"
+                  type="text"
+                  className="input-field"
+                  placeholder="e.g. Priya Sharma"
+                  value={createName}
+                  onChange={(e) => setCreateName(e.target.value)}
+                  required
+                  disabled={isCreatingUser}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="create-user-email" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#111625', marginBottom: '5px' }}>
+                  Email Address *
+                </label>
+                <input
+                  id="create-user-email"
+                  type="email"
+                  className="input-field"
+                  placeholder="user@company.com"
+                  value={createEmail}
+                  onChange={(e) => setCreateEmail(e.target.value)}
+                  required
+                  disabled={isCreatingUser}
+                />
+              </div>
+
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '5px' }}>
+                  <label htmlFor="create-user-password" style={{ fontSize: '12px', fontWeight: 700, color: '#111625' }}>
+                    Initial Password *
+                  </label>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={handleGenerateStrongPassword}
+                    disabled={isCreatingUser}
+                    style={{ fontSize: '11px', color: '#6E56CF', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '2px 4px' }}
+                  >
+                    <KeyRound size={12} />
+                    <span>Generate</span>
+                  </button>
+                </div>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <input
+                    id="create-user-password"
+                    type={showCreatePassword ? 'text' : 'password'}
+                    className="input-field"
+                    placeholder="Minimum 6 characters"
+                    value={createPassword}
+                    onChange={(e) => setCreatePassword(e.target.value)}
+                    minLength={6}
+                    required
+                    disabled={isCreatingUser}
+                    style={{ paddingRight: '38px' }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowCreatePassword((v) => !v)}
+                    aria-label={showCreatePassword ? 'Hide password' : 'Show password'}
+                    style={{
+                      position: 'absolute',
+                      right: '10px',
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#64748B',
+                      cursor: 'pointer',
+                      display: 'inline-flex'
+                    }}
+                  >
+                    {showCreatePassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: '12px' }}>
+                <div>
+                  <label htmlFor="create-user-role" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#111625', marginBottom: '5px' }}>
+                    Role *
+                  </label>
+                  <select
+                    id="create-user-role"
+                    className="input-field"
+                    value={createRole}
+                    onChange={(e) => setCreateRole(e.target.value as UserRole)}
+                    disabled={isCreatingUser}
+                  >
+                    {VALID_ROLES.map((r) => (
+                      <option key={r} value={r}>
+                        {r.replace('_', ' ')}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="create-user-plan" style={{ display: 'block', fontSize: '12px', fontWeight: 700, color: '#111625', marginBottom: '5px' }}>
+                    Initial Subscription Plan (Optional)
+                  </label>
+                  <select
+                    id="create-user-plan"
+                    className="input-field"
+                    value={createPlanId}
+                    onChange={(e) => setCreatePlanId(e.target.value)}
+                    disabled={isCreatingUser}
+                  >
+                    <option value="">Default role badge (No plan)</option>
+                    {plans.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.price})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  disabled={isCreatingUser}
+                  onClick={() => setIsCreateModalOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary btn-sm" disabled={isCreatingUser}>
+                  <UserPlus size={14} />
+                  <span>{isCreatingUser ? 'Creating...' : 'Create User Account'}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

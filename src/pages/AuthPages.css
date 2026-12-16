@@ -167,7 +167,9 @@
 
 .energy-auth-page {
   height: 100vh;
+  height: 100dvh;
   max-height: 100vh;
+  max-height: 100dvh;
   overflow: hidden;
   background-color: #0F121E;
   background-image: 
@@ -215,7 +217,7 @@
 
 .energy-auth-page .ambient-aurora-accent {
   position: absolute;
-  top: 500px;
+  bottom: -120px;
   left: -100px;
   width: 700px;
   height: 550px;
@@ -674,45 +676,82 @@
   font-weight: 700;
 }
 
-/* Large Laptop / Ultra-compact height screen tuning (e.g., 768px height) */
-@media (max-height: 820px) and (min-width: 1041px) {
+/* Large Laptop / Compact height desktop tuning (e.g., 13"-15" laptops <= 860px viewport height) */
+@media (max-height: 860px) and (min-width: 1041px) {
   .energy-auth-page {
-    height: auto;
-    min-height: 100vh;
-    min-height: 100dvh;
-    max-height: none;
-    overflow-y: auto;
-    overflow-x: hidden;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+    overflow: hidden;
   }
   .energy-auth-topbar {
-    height: 52px;
+    height: 50px;
   }
   .energy-auth-main {
-    padding: 14px 24px;
-    overflow: visible;
+    padding: 10px 24px;
+    overflow: hidden;
   }
   .energy-login-card {
-    padding: 20px 24px;
+    padding: 18px 24px;
+    max-height: calc(100dvh - 70px);
+  }
+  .energy-login-header {
+    margin-bottom: 8px;
+  }
+  .energy-login-header img {
+    height: 30px !important;
   }
   .energy-card-logo-box {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     margin-bottom: 4px;
   }
   .energy-card-title {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
+  }
+  .sso-unified-badge-card {
+    margin-top: 6px;
+    margin-bottom: 8px;
+    padding: 8px 10px;
+  }
+  .sso-badge-subtitle {
+    margin-bottom: 6px;
+  }
+  .sso-platform-chip {
+    padding: 3px 4px;
+  }
+  .energy-form {
+    gap: 8px;
+  }
+  .energy-form-group {
+    gap: 3px;
   }
   .energy-input {
-    height: 40px;
+    height: 38px;
+  }
+  .energy-context-box {
+    padding: 7px 12px;
+    gap: 3px;
   }
   .energy-submit-btn {
-    min-height: 42px;
+    min-height: 40px;
+    padding: 8px 14px;
+    margin-top: 2px;
+  }
+  .energy-auth-switch {
+    margin-top: 8px !important;
+  }
+  .energy-card-footer {
+    margin-top: 8px;
+    padding-top: 8px;
   }
   .energy-personas-grid {
     gap: 8px;
   }
   .energy-persona-card {
     padding: 6px 10px;
+    height: 50px;
   }
   .persona-icon-box {
     width: 30px;

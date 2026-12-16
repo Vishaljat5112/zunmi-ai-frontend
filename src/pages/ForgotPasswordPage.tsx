@@ -1,18 +1,36 @@
 import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
-import { Mail, CheckCircle2, ArrowLeft } from 'lucide-react';
+import { Mail, CheckCircle2, ArrowLeft, AlertCircle } from 'lucide-react';
+import { apiClient } from '../services/apiClient';
 import './AuthPages.css';
 
 export const ForgotPasswordPage: React.FC = () => {
   const [email, setEmail] = useState('');
-  const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
-    setNoticeMessage(
-      'Automated password recovery emails are not configured in this environment. Please contact your workspace administrator to reset your password.'
-    );
+    const trimmed = email.trim();
+    if (!trimmed) return;
+
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    try {
+      const res = await apiClient.requestPasswordReset(trimmed);
+      setSuccessMessage(
+        res.message || 'If an active account exists for that email, a password reset link has been sent.'
+      );
+    } catch (err: unknown) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : 'Unable to send password reset email right now. Please try again later.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -24,32 +42,32 @@ export const ForgotPasswordPage: React.FC = () => {
           </NavLink>
           <h1 className="auth-title">Reset Your Password</h1>
           <p className="auth-subtitle">
-            Enter your email and we'll send you recovery instructions
+            Enter your email and we&apos;ll send you a secure recovery link
           </p>
         </div>
 
-        {noticeMessage ? (
+        {successMessage ? (
           <div style={{ textAlign: 'center', padding: '12px 0' }}>
             <div
               style={{
                 width: '48px',
                 height: '48px',
                 borderRadius: '50%',
-                backgroundColor: '#FEF3C7',
-                color: '#D97706',
+                backgroundColor: '#E8F8F0',
+                color: '#059669',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 margin: '0 auto 16px'
               }}
             >
-              <Mail size={24} />
+              <CheckCircle2 size={24} />
             </div>
             <h3 style={{ fontSize: '17px', fontWeight: '600', marginBottom: '8px' }}>
-              Password Reset Unavailable
+              Check Your Inbox
             </h3>
             <p style={{ fontSize: '13.5px', color: 'var(--color-text-secondary)', marginBottom: '24px' }}>
-              {noticeMessage}
+              {successMessage}
             </p>
             <NavLink to="/login" className="btn btn-primary w-full">
               Back to Sign In
@@ -57,6 +75,13 @@ export const ForgotPasswordPage: React.FC = () => {
           </div>
         ) : (
           <form onSubmit={handleSubmit}>
+            {errorMessage && (
+              <div className="auth-alert-error" role="alert">
+                <AlertCircle size={15} style={{ flexShrink: 0 }} />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
             <div className="form-group">
               <label className="form-label" htmlFor="recovery-email">
                 Email Address
@@ -70,12 +95,14 @@ export const ForgotPasswordPage: React.FC = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="you@example.com"
                   required
+                  disabled={isSubmitting}
                 />
               </div>
             </div>
 
-            <button type="submit" className="btn btn-primary w-full">
-              Request Password Reset
+            <button type="submit" className="btn btn-primary w-full" disabled={isSubmitting}>
+              <Mail size={15} />
+              <span>{isSubmitting ? 'Sending Reset Link...' : 'Send Password Reset Link'}</span>
             </button>
 
             <div style={{ textAlign: 'center', marginTop: '20px' }}>

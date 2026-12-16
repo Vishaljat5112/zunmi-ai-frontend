@@ -1,23 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Sparkles,
-  Play,
-  Pause,
   Download,
   Bookmark,
-  Share2,
   RefreshCw,
-  Film,
   Smile,
-  CheckCircle2,
-  Store,
   Layers,
-  Zap,
-  Sliders,
-  Maximize2
+  Image as ImageIcon,
+  AlertCircle,
+  Info,
+  FileText
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { aiService } from '../../services/aiService';
+import { apiClient } from '../../services/apiClient';
 import './StudioStyles.css';
 
 export interface AnimatedCharacterPreset {
@@ -85,12 +81,20 @@ const PRESET_CHARACTERS: AnimatedCharacterPreset[] = [
 ];
 
 export const AnimationCharacterStudio: React.FC = () => {
-  const { showToast, saveToLibrary } = useApp();
+  const { user, showToast, saveToLibrary } = useApp();
 
   const [activeCharacter, setActiveCharacter] = useState<AnimatedCharacterPreset>(PRESET_CHARACTERS[0]);
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
-  const [playProgress, setPlayProgress] = useState<number>(45);
+  const [blueprintNotes, setBlueprintNotes] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
+
+  // Real Concept Art Rendering State (/api/images/health & /api/images/generate)
+  const [imageEngineHealthy, setImageEngineHealthy] = useState<boolean | null>(null);
+  const [imageEngineStatusMsg, setImageEngineStatusMsg] = useState<string | null>(null);
+  const [isRenderingConcept, setIsRenderingConcept] = useState<boolean>(false);
+  const [renderedConceptUrl, setRenderedConceptUrl] = useState<string | null>(null);
+  const [renderedConceptFilename, setRenderedConceptFilename] = useState<string | null>(null);
+  const [renderError, setRenderError] = useState<string | null>(null);
+  const createdBlobUrlsRef = useRef<string[]>([]);
 
   // Form Controls
   const [charName, setCharName] = useState(PRESET_CHARACTERS[0].name);
@@ -100,16 +104,37 @@ export const AnimationCharacterStudio: React.FC = () => {
   const [charOutfit, setCharOutfit] = useState(PRESET_CHARACTERS[0].outfit);
   const [charFps, setCharFps] = useState(30);
 
-  // Animation Scrubber Simulation
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    if (isPlaying) {
-      interval = setInterval(() => {
-        setPlayProgress(prev => (prev >= 100 ? 0 : prev + 2));
-      }, 60);
-    }
-    return () => clearInterval(interval);
-  }, [isPlaying]);
+    let cancelled = false;
+    apiClient
+      .getImageHealth()
+      .then((res) => {
+        if (cancelled) return;
+        const healthy = Boolean(res.comfyUI?.healthy);
+        setImageEngineHealthy(healthy);
+        setImageEngineStatusMsg(
+          healthy ? null : res.comfyUI?.error || 'Local ComfyUI image engine is offline.'
+        );
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setImageEngineHealthy(false);
+        setImageEngineStatusMsg(
+          err instanceof Error ? err.message : 'Unable to reach image generation health endpoint.'
+        );
+      });
+
+    return () => {
+      cancelled = true;
+      createdBlobUrlsRef.current.forEach((url) => {
+        try {
+          URL.revokeObjectURL(url);
+        } catch {
+          // Ignore revoke errors
+        }
+      });
+    };
+  }, []);
 
   const handleSelectPreset = (preset: AnimatedCharacterPreset) => {
     setActiveCharacter(preset);
@@ -119,7 +144,9 @@ export const AnimationCharacterStudio: React.FC = () => {
     setCharMotion(preset.motion);
     setCharOutfit(preset.outfit);
     setCharFps(preset.fps);
-    showToast(`Loaded ${preset.name} character animation blueprint`, 'info');
+    setBlueprintNotes(null);
+    setRenderError(null);
+    showToast(`Loaded "${preset.name}" starter character template`, 'info');
   };
 
   const handleGenerateAnimation = async (e: React.FormEvent) => {
@@ -130,49 +157,158 @@ export const AnimationCharacterStudio: React.FC = () => {
       const res = await aiService.generateCompletion(
         `Draft an animation character blueprint & intro dialogue for:\nName: ${charName}\nArchetype: ${charArchetype}\nExpression: ${charExpression}\nMotion: ${charMotion}\nOutfit: ${charOutfit}\nFPS: ${charFps}`,
         {
-          systemPrompt: 'You are a 3D/2D character animation director. Return a concise character tagline and storyboard note. Note: video/3D rendering requires an external GPU renderer.',
+          systemPrompt:
+            'You are a 3D/2D character animation director. Return a concise character tagline, visual direction, and storyboard note.',
           context: 'ANIMATION_BLUEPRINT'
         }
       );
 
       if (!res.success || !res.content) {
-        throw new Error(res.error || 'AI provider returned empty blueprint.');
+        throw new Error(res.error || 'AI provider returned an empty character blueprint.');
       }
 
+      const trimmedContent = res.content.trim();
+      setBlueprintNotes(trimmedContent);
       setActiveCharacter({
         id: `char-custom-${Date.now()}`,
         name: charName,
         archetype: charArchetype,
-        emoji: charArchetype === '3D Pixar Mascot' ? '🦊' : charArchetype === 'Cyberpunk Sci-Fi' ? '🤖' : charArchetype === '2D Anime' ? '👩‍🎨' : '🦁',
+        emoji:
+          charArchetype === '3D Pixar Mascot'
+            ? '🦊'
+            : charArchetype === 'Cyberpunk Sci-Fi'
+              ? '🤖'
+              : charArchetype === '2D Anime'
+                ? '👩‍🎨'
+                : '🦁',
         avatarBg: 'linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%)',
-        tagline: res.content.slice(0, 180),
+        tagline: trimmedContent.slice(0, 180),
         expression: charExpression,
         motion: charMotion,
         fps: charFps,
         outfit: charOutfit
       });
-      showToast(`Generated "${charName}" character blueprint (3D/video rendering not configured locally).`, 'info');
+      showToast(`Generated "${charName}" character blueprint.`, 'success');
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : 'Animation AI provider and video rendering engine are unavailable.';
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'AI blueprint provider is unavailable. Configure an AI provider to generate blueprints.';
       showToast(msg, 'error');
     } finally {
       setIsGenerating(false);
     }
   };
 
-  const handlePublishToStore = () => {
-    showToast('Zunme Store publishing is not connected yet (planned for Batch 5). Use Save to Library to persist your character blueprint.', 'warning');
+  const handleRenderConceptArt = async () => {
+    if (!user) {
+      const msg = 'Please sign in to render character concept art via /api/images/generate.';
+      setRenderError(msg);
+      showToast(msg, 'warning');
+      return;
+    }
+
+    setIsRenderingConcept(true);
+    setRenderError(null);
+
+    try {
+      const prompt = `Character concept art portrait of ${charName}, ${charArchetype} style, ${charExpression} expression, wearing ${charOutfit}, posed for ${charMotion}, clean studio lighting, high detail character sheet`;
+      const res = await apiClient.generateImage({
+        prompt,
+        negativePrompt: 'blurry, low resolution, watermark, distorted, cropped face, text overlay',
+        width: 512,
+        height: 512
+      });
+
+      if (!res.success || !res.image) {
+        throw new Error(res.error || 'Concept art rendering failed.');
+      }
+
+      let previewUrl = res.image.url;
+      if (res.image.filename) {
+        try {
+          const blob = await apiClient.fetchGeneratedImageBlob(res.image.filename);
+          previewUrl = URL.createObjectURL(blob);
+          createdBlobUrlsRef.current.push(previewUrl);
+        } catch {
+          // Fallback to direct image URL if authenticated blob fetch is unavailable
+        }
+      }
+
+      setRenderedConceptUrl(previewUrl);
+      setRenderedConceptFilename(res.image.filename || `${charName.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_concept.png`);
+      setActiveCharacter((prev) => ({
+        ...prev,
+        name: charName,
+        archetype: charArchetype,
+        expression: charExpression,
+        motion: charMotion,
+        fps: charFps,
+        outfit: charOutfit
+      }));
+      showToast(`Rendered concept art for "${charName}".`, 'success');
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Image rendering engine (/api/images/generate) is currently unavailable.';
+      setRenderError(msg);
+      showToast(msg, 'error');
+    } finally {
+      setIsRenderingConcept(false);
+    }
+  };
+
+  const buildBlueprintMarkdown = () => {
+    const lines = [
+      `# Character Blueprint: ${activeCharacter.name}`,
+      '',
+      `- **Archetype:** ${activeCharacter.archetype}`,
+      `- **Expression:** ${activeCharacter.expression}`,
+      `- **Motion Spec:** ${activeCharacter.motion}`,
+      `- **Target Pacing:** ${activeCharacter.fps} FPS`,
+      `- **Outfit & Aesthetic:** ${activeCharacter.outfit}`,
+      `- **Tagline:** ${activeCharacter.tagline}`,
+      `- **Rendering Status:** Experimental (Blueprint + Optional Still Concept Art; 3D/MP4 motion requires external GPU video pipeline)`
+    ];
+    if (blueprintNotes) {
+      lines.push('', '## AI Director Storyboard Notes', '', blueprintNotes);
+    }
+    return lines.join('\n');
+  };
+
+  const handleExportBlueprint = () => {
+    const markdown = buildBlueprintMarkdown();
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const slug = (activeCharacter.name || 'character').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug}_blueprint.md`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(`Downloaded "${slug}_blueprint.md".`, 'success');
+  };
+
+  const handleDownloadConceptArt = () => {
+    if (!renderedConceptUrl) return;
+    const slug = (activeCharacter.name || 'character').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+    const a = document.createElement('a');
+    a.href = renderedConceptUrl;
+    a.download = renderedConceptFilename || `${slug}_concept.png`;
+    a.click();
+    showToast('Concept art download started.', 'success');
   };
 
   const handleSaveToLibrary = () => {
     saveToLibrary({
-      title: `Character Animation: ${activeCharacter.name}`,
+      title: `Character Blueprint: ${activeCharacter.name}`,
       contentType: 'RESEARCH',
       previewText: `${activeCharacter.archetype} • Motion: ${activeCharacter.motion} • ${activeCharacter.fps}fps`,
-      content: `Character Name: ${activeCharacter.name}\nArchetype: ${activeCharacter.archetype}\nExpression: ${activeCharacter.expression}\nMotion: ${activeCharacter.motion}\nOutfit: ${activeCharacter.outfit}\nPacing: ${activeCharacter.fps} FPS\nZunme Store Monetization: Enabled (Commercial Pro)`,
-      tags: ['Animation', 'Characters', 'MultiModal Studio']
+      content: buildBlueprintMarkdown(),
+      tags: ['Animation', 'Character Blueprint', 'MultiModal Studio']
     });
-    showToast('Saved Character Animation Blueprint to My Library!', 'success');
+    showToast('Saved Character Blueprint to My Library!', 'success');
   };
 
   return (
@@ -180,22 +316,27 @@ export const AnimationCharacterStudio: React.FC = () => {
       {/* Left Column: Character Configuration Controls */}
       <form onSubmit={handleGenerateAnimation} className="image-controls-panel">
         <div>
-          <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#1E293B', margin: '0 0 4px 0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Smile size={18} color="#7C3AED" />
-            <span>Character &amp; Animation Generator</span>
-          </h3>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: 800, color: '#1E293B', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Smile size={18} color="#7C3AED" />
+              <span>Character &amp; Animation Studio</span>
+            </h3>
+            <span className="badge badge-neutral" style={{ fontSize: '10.5px', fontWeight: 700 }}>
+              Experimental
+            </span>
+          </div>
           <p style={{ fontSize: '13px', color: '#64748B', margin: 0 }}>
-            Create AI characters, cartoon mascots, and looping animated sequences for explainer videos and social content.
+            Draft structured AI character blueprints, storyboard specs, and optional still concept art via Image Engine.
           </p>
         </div>
 
         {/* Archetype Quick Selector */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>
-            Character Style Archetype
+            Starter Character Templates
           </label>
           <div className="character-archetype-grid">
-            {PRESET_CHARACTERS.map(preset => (
+            {PRESET_CHARACTERS.map((preset) => (
               <button
                 key={preset.id}
                 type="button"
@@ -209,10 +350,13 @@ export const AnimationCharacterStudio: React.FC = () => {
           </div>
         </div>
 
-        {/* Character Name & Archetype Picker */}
+        {/* Character Name */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>Character Name</label>
+          <label htmlFor="anim-char-name" style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>
+            Character Name
+          </label>
           <input
+            id="anim-char-name"
             type="text"
             className="input-field"
             value={charName}
@@ -221,13 +365,16 @@ export const AnimationCharacterStudio: React.FC = () => {
           />
         </div>
 
-        {/* Expression & Motion Controls */}
+        {/* Expression & Pacing Controls */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '10px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>Expression</label>
+            <label htmlFor="anim-char-expression" style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>
+              Expression
+            </label>
             <select
+              id="anim-char-expression"
               value={charExpression}
-              onChange={(e) => setCharExpression(e.target.value as any)}
+              onChange={(e) => setCharExpression(e.target.value as AnimatedCharacterPreset['expression'])}
               className="input-field"
             >
               <option value="Joyful Wink">Joyful Wink</option>
@@ -239,8 +386,11 @@ export const AnimationCharacterStudio: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>Motion Pacing</label>
+            <label htmlFor="anim-char-fps" style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>
+              Target Pacing
+            </label>
             <select
+              id="anim-char-fps"
               value={charFps}
               onChange={(e) => setCharFps(Number(e.target.value))}
               className="input-field"
@@ -252,12 +402,15 @@ export const AnimationCharacterStudio: React.FC = () => {
           </div>
         </div>
 
-        {/* Animation Sequence Mode */}
+        {/* Motion Sequence Spec */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>Motion Sequence</label>
+          <label htmlFor="anim-char-motion" style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>
+            Motion Specification
+          </label>
           <select
+            id="anim-char-motion"
             value={charMotion}
-            onChange={(e) => setCharMotion(e.target.value as any)}
+            onChange={(e) => setCharMotion(e.target.value as AnimatedCharacterPreset['motion'])}
             className="input-field"
           >
             <option value="Looping Wave">Looping Wave &amp; Welcome</option>
@@ -269,8 +422,11 @@ export const AnimationCharacterStudio: React.FC = () => {
 
         {/* Outfit & Visual Prompt */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>Outfit &amp; Aesthetic Details</label>
+          <label htmlFor="anim-char-outfit" style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155' }}>
+            Outfit &amp; Aesthetic Details
+          </label>
           <textarea
+            id="anim-char-outfit"
             className="input-field"
             rows={3}
             value={charOutfit}
@@ -278,33 +434,72 @@ export const AnimationCharacterStudio: React.FC = () => {
           />
         </div>
 
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={isGenerating}
-          style={{ justifyContent: 'center', marginTop: '6px' }}
-        >
-          {isGenerating ? (
-            <>
-              <RefreshCw size={15} className="animate-spin" />
-              <span>Rendering Animation Sequences...</span>
-            </>
-          ) : (
-            <>
-              <Sparkles size={15} />
-              <span>Generate Animation &amp; Character</span>
-            </>
-          )}
-        </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '6px' }}>
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={isGenerating}
+            style={{ justifyContent: 'center' }}
+          >
+            {isGenerating ? (
+              <>
+                <RefreshCw size={15} className="animate-spin" />
+                <span>Generating Character Blueprint...</span>
+              </>
+            ) : (
+              <>
+                <Sparkles size={15} />
+                <span>Generate Character Blueprint</span>
+              </>
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-outline"
+            disabled={isRenderingConcept}
+            onClick={handleRenderConceptArt}
+            style={{ justifyContent: 'center' }}
+            title={
+              imageEngineHealthy === false
+                ? imageEngineStatusMsg || 'Image generation engine is offline'
+                : 'Render character still concept art via /api/images/generate'
+            }
+          >
+            {isRenderingConcept ? (
+              <>
+                <RefreshCw size={15} className="animate-spin" />
+                <span>Rendering Concept Art...</span>
+              </>
+            ) : (
+              <>
+                <ImageIcon size={15} />
+                <span>Render Concept Art (Image Engine)</span>
+              </>
+            )}
+          </button>
+        </div>
       </form>
 
-      {/* Right Column: Interactive Character Animation Canvas */}
+      {/* Right Column: Honest Character Concept & Blueprint Preview */}
       <div className="character-preview-stage">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
           <div>
-            <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#1E293B' }}>
-              {activeCharacter.name}
-            </h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <h3 style={{ margin: 0, fontSize: '17px', fontWeight: 800, color: '#1E293B' }}>
+                {activeCharacter.name}
+              </h3>
+              <span
+                className={`badge ${imageEngineHealthy ? 'badge-success' : 'badge-neutral'}`}
+                style={{ fontSize: '10.5px' }}
+              >
+                {imageEngineHealthy === null
+                  ? 'Checking Image Engine...'
+                  : imageEngineHealthy
+                    ? 'Concept Art Ready'
+                    : 'Blueprint Mode (GPU Offline)'}
+              </span>
+            </div>
             <span style={{ fontSize: '12.5px', color: '#64748B' }}>
               {activeCharacter.archetype} • {activeCharacter.fps} FPS • {activeCharacter.motion}
             </span>
@@ -314,92 +509,162 @@ export const AnimationCharacterStudio: React.FC = () => {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={handlePublishToStore}
-              title="Publish to Zunme Store for Creator Revenue Share"
-            >
-              <Store size={14} color="#7C3AED" />
-              <span>Publish to Store</span>
-            </button>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
               onClick={handleSaveToLibrary}
             >
               <Bookmark size={14} />
-              <span>Save</span>
+              <span>Save Blueprint</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              onClick={handleExportBlueprint}
+            >
+              <Download size={14} />
+              <span>Export Blueprint (.md)</span>
             </button>
           </div>
         </div>
 
-        {/* Viewport Canvas with Floating Character */}
+        {/* Viewport Canvas: Real Rendered Concept Art or Honest Static Starter Preview */}
         <div className="character-viewport-box">
           <div className="character-canvas-glow" />
 
-          <div className={`animated-character-entity ${isPlaying ? 'playing' : ''}`}>
-            <div className="character-avatar-circle" style={{ background: activeCharacter.avatarBg }}>
-              <span>{activeCharacter.emoji}</span>
+          {renderedConceptUrl ? (
+            <div
+              style={{
+                width: '100%',
+                height: '100%',
+                padding: '16px',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '10px',
+                zIndex: 2,
+                boxSizing: 'border-box'
+              }}
+            >
+              <img
+                src={renderedConceptUrl}
+                alt={`Rendered concept art for ${activeCharacter.name}`}
+                style={{
+                  maxWidth: '100%',
+                  maxHeight: '300px',
+                  borderRadius: '12px',
+                  objectFit: 'contain',
+                  boxShadow: '0 8px 24px rgba(15, 23, 42, 0.14)'
+                }}
+              />
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={handleDownloadConceptArt}
+              >
+                <Download size={13} />
+                <span>Download Concept PNG</span>
+              </button>
             </div>
+          ) : (
+            <div className="animated-character-entity">
+              <div className="character-avatar-circle" style={{ background: activeCharacter.avatarBg }}>
+                <span>{activeCharacter.emoji}</span>
+              </div>
 
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '14px', fontWeight: 800, color: '#1E293B' }}>
-                {activeCharacter.name}
-              </div>
-              <div style={{ fontSize: '11px', fontWeight: 700, color: '#7C3AED', background: '#FFFFFF', padding: '2px 8px', borderRadius: '12px', display: 'inline-block', marginTop: '4px' }}>
-                Expression: {activeCharacter.expression}
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: '14px', fontWeight: 800, color: '#1E293B' }}>
+                  {activeCharacter.name}
+                </div>
+                <div
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    color: '#7C3AED',
+                    background: '#FFFFFF',
+                    padding: '2px 8px',
+                    borderRadius: '12px',
+                    display: 'inline-block',
+                    marginTop: '4px'
+                  }}
+                >
+                  Expression: {activeCharacter.expression}
+                </div>
+                <div style={{ fontSize: '11px', color: '#64748B', marginTop: '6px' }}>
+                  Static Blueprint Preview — No 3D/MP4 Motion Rendered
+                </div>
               </div>
             </div>
-          </div>
+          )}
         </div>
 
-        {/* Playback Controls & Frame Scrubber */}
+        {/* Honest Experimental Disclosure Bar (Replaces Fake Playback Scrubber) */}
         <div className="character-playback-bar">
-          <button
-            type="button"
-            className="btn btn-ghost"
-            style={{ padding: '6px 10px', borderRadius: '8px' }}
-            onClick={() => setIsPlaying(!isPlaying)}
-          >
-            {isPlaying ? <Pause size={17} color="#7C3AED" /> : <Play size={17} color="#7C3AED" />}
-          </button>
-
-          <div className="motion-scrubber-track">
-            <div className="motion-scrubber-fill" style={{ width: `${playProgress}%` }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, minWidth: 0 }}>
+            <Info size={16} color="#6E56CF" style={{ flexShrink: 0 }} />
+            <span style={{ fontSize: '12px', color: '#475569', lineHeight: 1.4 }}>
+              <strong>Experimental Studio:</strong> Generates AI character blueprints and still concept art via{' '}
+              <code>/api/images/generate</code>. Automated 3D rigging and MP4 video loops require an external GPU video renderer.
+              {imageEngineHealthy === false && imageEngineStatusMsg ? ` (${imageEngineStatusMsg})` : ''}
+            </span>
           </div>
-
-          <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748B', minWidth: '45px' }}>
-            {Math.floor((playProgress / 100) * (activeCharacter.fps === 60 ? 4 : 2))}:0{Math.floor(playProgress % 30)}s
-          </span>
-
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => showToast('Exporting animated MP4 video loop...', 'info')}
-            title="Export animation"
-            style={{ marginLeft: '12px' }}
-          >
-            <Download size={14} />
-            <span>Export MP4</span>
-          </button>
         </div>
 
-        {/* Character Turnaround Sheet Metadata */}
+        {renderError && (
+          <div
+            role="alert"
+            style={{
+              background: '#FEF2F2',
+              border: '1px solid #FECACA',
+              borderRadius: '10px',
+              padding: '10px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              fontSize: '12.5px',
+              color: '#991B1B'
+            }}
+          >
+            <AlertCircle size={15} style={{ flexShrink: 0 }} />
+            <span>{renderError}</span>
+          </div>
+        )}
+
+        {blueprintNotes && (
+          <div
+            style={{
+              background: '#FAF9FE',
+              border: '1px solid rgba(110, 86, 207, 0.22)',
+              borderRadius: '12px',
+              padding: '14px 16px'
+            }}
+          >
+            <div style={{ fontSize: '12px', fontWeight: 800, color: '#6E56CF', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase' }}>
+              <FileText size={13} />
+              <span>AI Character Blueprint &amp; Storyboard Notes</span>
+            </div>
+            <div style={{ fontSize: '13px', color: '#1E293B', lineHeight: 1.55, whiteSpace: 'pre-wrap', maxHeight: '180px', overflowY: 'auto' }}>
+              {blueprintNotes}
+            </div>
+          </div>
+        )}
+
+        {/* Honest Blueprint Specification Summary */}
         <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '12px', padding: '14px 18px' }}>
           <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#334155', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Layers size={14} color="#635BFF" />
-            <span>Multi-Angle Turnaround &amp; Motion Assets</span>
+            <span>Character Blueprint Specification</span>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 130px), 1fr))', gap: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '10px' }}>
             <div style={{ background: '#FFFFFF', padding: '8px 12px', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px' }}>
-              <strong>Front Angle:</strong> <span style={{ color: '#059669' }}>✓ Verified</span>
+              <strong>Archetype:</strong> <span style={{ color: '#475569' }}>{activeCharacter.archetype}</span>
             </div>
             <div style={{ background: '#FFFFFF', padding: '8px 12px', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px' }}>
-              <strong>3/4 Profile:</strong> <span style={{ color: '#059669' }}>✓ Verified</span>
+              <strong>Motion Spec:</strong> <span style={{ color: '#475569' }}>{activeCharacter.motion}</span>
             </div>
             <div style={{ background: '#FFFFFF', padding: '8px 12px', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px' }}>
-              <strong>Lip-Sync Nodes:</strong> <span style={{ color: '#059669' }}>✓ 12 Phonemes</span>
+              <strong>Target Pacing:</strong> <span style={{ color: '#475569' }}>{activeCharacter.fps} FPS</span>
             </div>
             <div style={{ background: '#FFFFFF', padding: '8px 12px', borderRadius: '8px', border: '1px solid #E2E8F0', fontSize: '12px' }}>
-              <strong>Store Revenue:</strong> <span style={{ color: '#7C3AED' }}>80% Royalty Cut</span>
+              <strong>MP4 Motion:</strong> <span style={{ color: '#D97706' }}>Not Configured</span>
             </div>
           </div>
         </div>
