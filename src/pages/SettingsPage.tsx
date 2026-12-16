@@ -214,9 +214,16 @@ export const SettingsPage: React.FC = () => {
 
           <button
             className="btn btn-danger btn-sm"
-            onClick={() => {
-              logout();
-              navigate('/login', { replace: true });
+            onClick={async () => {
+              try {
+                await apiClient.post('/auth/logout-all', {});
+                showToast('Signed out of all active sessions', 'success');
+              } catch {
+                // Proceed with local logout even if token is already expired/revoked
+              } finally {
+                logout();
+                navigate('/login', { replace: true });
+              }
             }}
           >
             Sign Out Everywhere
