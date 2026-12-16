@@ -3377,7 +3377,7 @@ export const SocialSchedulerPage: React.FC = () => {
                   <button
                     type="button"
                     className="btn btn-sm btn-outline"
-                    onClick={() => openChannelForm(plt)}
+                    onClick={() => (plt === 'facebook' ? handleOAuthConnect('facebook') : openChannelForm(plt))}
                     style={{ width: '100%' }}
                   >
                     <Plus size={12} />
