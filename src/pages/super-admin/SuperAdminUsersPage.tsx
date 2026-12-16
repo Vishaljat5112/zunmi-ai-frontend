@@ -257,8 +257,8 @@ export const SuperAdminUsersPage: React.FC = () => {
       setCreateError('Email address is required.');
       return;
     }
-    if (createPassword.length < 6) {
-      setCreateError('Password must be at least 6 characters.');
+    if (createPassword.length < 8) {
+      setCreateError('Password must be at least 8 characters.');
       return;
     }
 
@@ -880,10 +880,10 @@ export const SuperAdminUsersPage: React.FC = () => {
                     id="create-user-password"
                     type={showCreatePassword ? 'text' : 'password'}
                     className="input-field"
-                    placeholder="Minimum 6 characters"
+                    placeholder="Minimum 8 characters"
                     value={createPassword}
                     onChange={(e) => setCreatePassword(e.target.value)}
-                    minLength={6}
+                    minLength={8}
                     required
                     disabled={isCreatingUser}
                     style={{ paddingRight: '38px' }}
